@@ -19,7 +19,7 @@
     "elysia": "^1"
   },
   "devDependencies": {
-    "bun-types": "^1.4.4",
+    "bun-types": "^1.4.5",
     "typescript": "^5.7.0"
   }
 }
