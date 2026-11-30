@@ -813,6 +813,44 @@ string like the recap lede) stays outside a `.prose` ancestor.
 ---
 
 <a id="components"></a>
+### 5.5 Type comes from the scale
+
+Fonts are Apple's: SF Pro and SF Mono, plus New York for the editorial carve-out, reached
+through `system-ui`, `ui-monospace` and `ui-serif` (the names "SF Mono" and "New York" don't
+resolve from a page). Nothing is bundled. Every font size is a `--text-*` step from `app.css`
+(`xs` 12 · `ui` 13 · `sm` 14 · `base` 16 · `lg` 18 · `xl` 20 · `2xl` 24 ·
+`3xl` 32 · `4xl`/`5xl` 36/44): `text-ui` in markup, `font-size: var(--text-ui)` in CSS. Each step
+has a matching `--text-*--letter-spacing`; take it when a rule sets no tracking of its own.
+Those are 0, and no rule adds negative tracking: SF picks its optical size and tracking from
+the font size, and tightening on top makes display type touch.
+Uppercase uses `--tracking-caps` (sans) or `--tracking-eyebrow` (mono). Families are only
+`var(--font-sans|mono|serif)`, weights only 400 / 500 / 600, and type at 24px and up stays at
+500, and emphasis in text 14px and under is 500, not 600. `sm` (14) is the default for
+anything read, `ui` (13) the secondary line beside it, `xs` (12) the floor for badges and
+counts; readable text uses `--color-text-subtle` or darker. Never set
+`-webkit-font-smoothing`. Uppercase only on badges and chips (one or two words in a pill);
+labels and section headings are sentence case. Mono only for code, paths, SHAs and PR numbers.
+Headings get `text-wrap: balance` and running text `text-wrap: pretty` from `app.css`.
+Third-party renderers are pointed at the same type. Every Pierre surface inherits
+`--diffs-font-family` (SF Mono), 13px on `--leading-code` and tab width 2 from `:root` in
+`app.css`, so a new one needs nothing (Pierre's own fallback names "SF Mono", which WebKit
+can't resolve, and rendered Monaco); the review diff and the proposed-commit diff step up to
+`--text-sm` on `--leading-code-diff`. File trees take `--trees-font-family-override` /
+`--trees-font-size-override`. Markdown fences are styled once in `prose.css`, over Shiki's
+inline background. Any other block of code is `--text-ui` on `--leading-code`. A new step goes in `app.css` *and* the `twMergeConfig` in `lib/utils.ts`, or `cn()` and
+`tv()` read `text-<step>` as a colour and drop one of the two classes.
+
+Markdown picks a tier: `prose prose-reading` for documents read top to bottom (walkthrough
+blocks, PR description, sentiment; add `prose-lede` for a chapter's standfirst), `prose prose-sm`
+for conversational or marginal text (chat, annotations, comments), `prose-dense` on top of that
+for side panels. The reading tier carries its own measure, so its container shouldn't cap width.
+
+`bun run check:typography` (part of `bun run lint`) enforces all of this. Exempt by file: avatar
+initials and the onboarding hero (sized off their box or the window) and `MergedStamp` (ink,
+not type).
+
+**Backlog.** None.
+
 ## 6. Svelte Component Patterns
 
 <a id="components-props"></a>
