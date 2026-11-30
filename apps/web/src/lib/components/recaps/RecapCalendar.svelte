@@ -40,6 +40,10 @@ import RecapButton from "./RecapButton.svelte";
  */
 interface Props {
   repoId: string;
+  onOpenRecap?: ((recap: ProjectRecapSummary) => void) | undefined;
+  onOpenWindow?: ((dayKey: string) => void) | undefined;
+  onLoadMonth?: ((month: string) => void) | undefined;
+  isMonthPending?: ((month: string) => boolean) | undefined;
   period: RecapPeriod;
   /** All recaps for the repo (any period). The component filters internally. */
   recaps: ProjectRecapSummary[];
@@ -52,7 +56,18 @@ interface Props {
   onLeave?: (() => void) | undefined;
 }
 
-let { repoId, period, recaps, activeRecapId = null, initialDayKey, onLeave }: Props = $props();
+let {
+  repoId,
+  period,
+  recaps,
+  activeRecapId = null,
+  initialDayKey,
+  onLeave,
+  onOpenRecap,
+  onOpenWindow,
+  onLoadMonth,
+  isMonthPending,
+}: Props = $props();
 
 // A page left open across UTC midnight must re-paint the today ring.
 const nowKey = $derived(utcDateKey(new Date(now(60_000))));
@@ -178,20 +193,24 @@ function cellLabel(dayKey: string): string {
 $effect(() => {
   const month = viewMonth;
   const id = repoId;
-  if (id) void untrack(() => fetchRecapsForMonth(id, month));
+  if (onLoadMonth) void untrack(() => onLoadMonth?.(month));
+  else if (id) void untrack(() => fetchRecapsForMonth(id, month));
 });
 
 $effect(() => {
   const month = shiftMonth(viewMonth, -1);
   const id = repoId;
-  if (id) void untrack(() => fetchRecapsForMonth(id, month));
+  if (onLoadMonth) void untrack(() => onLoadMonth?.(month));
+  else if (id) void untrack(() => fetchRecapsForMonth(id, month));
 });
 
 // The geometry is known before the data lands, so the grid never collapses to
 // a loader — empty cells render skeleton dots in place. Keyed off the in-flight
 // flag rather than "not yet loaded", which would strand the dots forever on a
 // month whose fetch failed.
-const monthPending = $derived(getMonthRecapsLoading(repoId, viewMonth));
+const monthPending = $derived(
+  isMonthPending ? isMonthPending(viewMonth) : getMonthRecapsLoading(repoId, viewMonth),
+);
 
 function goToMonth(monthKey: string): void {
   if (monthKey > currentMonth) return;
@@ -228,12 +247,14 @@ function onCellClick(dayKey: string): void {
 function openRecap(recap: ProjectRecapSummary): void {
   onLeave?.();
   if (recap.id === activeRecapId) return;
-  void goto(`/repo/${repoId}/recaps/${recap.id}`);
+  if (onOpenRecap) onOpenRecap(recap);
+  else void goto(`/repo/${repoId}/recaps/${recap.id}`);
 }
 
 function openWindow(dayKey: string): void {
   onLeave?.();
-  void goto(windowPath(repoId, period, dayKey));
+  if (onOpenWindow) onOpenWindow(dayKey);
+  else void goto(windowPath(repoId, period, dayKey));
 }
 
 function moveFocus(dayKey: string): void {
@@ -426,7 +447,7 @@ $effect(() => {
 
 	.month-label {
 		min-width: 7.5rem;
-		font-size: 0.8125rem;
+		font-size: var(--text-sm);
 		font-weight: 500;
 		color: var(--color-text-primary);
 		text-align: center;
@@ -453,11 +474,9 @@ $effect(() => {
 
 	.weekday {
 		padding-bottom: 0.375rem;
-		font-family: var(--font-mono);
-		font-size: 0.625rem;
+		font-family: var(--font-sans);
+		font-size: var(--text-ui);
 		font-weight: 500;
-		text-transform: uppercase;
-		letter-spacing: 0.12em;
 		color: var(--color-text-subtle);
 	}
 
@@ -593,7 +612,7 @@ $effect(() => {
 
 	.cell-num {
 		font-family: var(--font-mono);
-		font-size: 0.75rem;
+		font-size: var(--text-ui);
 		font-variant-numeric: tabular-nums;
 		line-height: 1;
 	}
@@ -639,7 +658,8 @@ $effect(() => {
 		align-items: center;
 		gap: 0.375rem;
 		margin: 0;
-		font-size: 0.6875rem;
+		font-size: var(--text-ui);
+		letter-spacing: var(--text-ui--letter-spacing);
 		color: var(--color-text-subtle);
 	}
 

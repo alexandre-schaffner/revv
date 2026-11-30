@@ -41,6 +41,13 @@ class FakeEventSource {
 }
 
 const windowListeners: Array<() => void> = [];
+// Restored after this file: other suites load DOM libraries (prosemirror-view)
+// that probe `document` at import time.
+const realGlobals = {
+  EventSource: globalThis.EventSource,
+  document: globalThis.document,
+  window: globalThis.window,
+};
 Object.assign(globalThis, {
   EventSource: FakeEventSource,
   document: { visibilityState: "visible", addEventListener: () => {} },
@@ -62,6 +69,9 @@ mock.module("$lib/walkthrough/store.svelte", () => ({
 mock.module("$lib/walkthrough/sizing.svelte", () => ({}));
 mock.module("$lib/hunk-scan/store.svelte", () => ({
   onEventsReconnected: hook("hunkScan.reconnect"),
+}));
+mock.module("$lib/recaps/feed.svelte", () => ({
+  onEventsReconnected: hook("recapFeed.reconnect"),
 }));
 mock.module("$lib/recaps/store.svelte", () => ({ onEventsReconnected: hook("recaps.reconnect") }));
 mock.module("./sync.svelte", () => ({
@@ -114,6 +124,7 @@ beforeEach(() => {
 afterAll(() => {
   events.disconnect();
   setSystemTime();
+  Object.assign(globalThis, realGlobals);
 });
 
 describe("catch-up after a gap", () => {
@@ -127,6 +138,7 @@ describe("catch-up after a gap", () => {
     stream().open();
     expect(reconnectCatchUp()).toBe(true);
     expect(calls).toContain("auth.reconnect");
+    expect(calls.filter((name) => name === "recapFeed.reconnect")).toHaveLength(2);
     expect(calls).toContain("hunkScan.reconnect");
   });
 

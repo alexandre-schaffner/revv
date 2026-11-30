@@ -1,15 +1,18 @@
 <script lang="ts">
 import MagnifyingGlass from "phosphor-svelte/lib/MagnifyingGlass";
 import X from "phosphor-svelte/lib/X";
+import type { Snippet } from "svelte";
 import { untrack } from "svelte";
 import { getFileSearchQuery, setFileSearchQuery } from "$lib/stores/sidebar.svelte";
 
 interface Props {
   /** Enter / ArrowDown: the query is applied; move on to the results. */
   onSubmit: (query: string) => void;
+  /** Controls after the field, e.g. a filter trigger. */
+  trailing?: Snippet | undefined;
 }
 
-let { onSubmit }: Props = $props();
+let { onSubmit, trailing }: Props = $props();
 
 let inputEl: HTMLInputElement;
 let inputValue = $state(getFileSearchQuery());
@@ -79,7 +82,7 @@ function handleClear() {
 		/>
 		<input
 			bind:this={inputEl}
-			class="h-7 w-full rounded-full border border-border bg-bg-elevated pl-8 pr-7 text-xs text-text-primary placeholder:text-text-muted focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-3 focus-visible:outline-none"
+			class="h-7 w-full rounded-full border border-border bg-bg-elevated pl-8 pr-7 text-ui text-text-primary placeholder:text-text-muted focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-3 focus-visible:outline-none"
 			placeholder="Search files..."
 			aria-label="Search files"
 			value={inputValue}
@@ -96,4 +99,5 @@ function handleClear() {
 			</button>
 		{/if}
 	</div>
+	{@render trailing?.()}
 </div>

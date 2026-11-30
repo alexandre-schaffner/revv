@@ -16,6 +16,10 @@ const showDiff = $derived(entry.linesAdded > 0 || entry.linesRemoved > 0);
 </script>
 
 <div class="pr-row">
+  <div class="attribution">
+    <span class="author">{entry.prAuthorLogin ? `@${entry.prAuthorLogin}` : "Author unavailable"}</span>
+    <span>{entry.prState === "open" ? "Open" : "Archived"}</span>
+  </div>
   <div class="title-line">
     <span class="verb">{entry.verb}</span>
     <a class="title" href={href} data-sveltekit-preload-data="hover">{title}</a>
@@ -35,6 +39,8 @@ const showDiff = $derived(entry.linesAdded > 0 || entry.linesRemoved > 0);
 </div>
 
 <style>
+.attribution { display: flex; flex-wrap: wrap; gap: .625rem; margin-bottom: .25rem; font-size: var(--text-xs); line-height: 1.5; color: var(--color-text-secondary); }
+.author { font-weight: 600; color: var(--color-text-primary); }
 .pr-row {
   display: flex;
   flex-direction: column;
@@ -50,14 +56,13 @@ const showDiff = $derived(entry.linesAdded > 0 || entry.linesRemoved > 0);
 }
 
 .verb {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-ui);
   color: var(--color-text-muted);
 }
 
 .title {
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   font-weight: 500;
   color: var(--color-text-primary);
   text-decoration-line: underline;
@@ -75,7 +80,7 @@ const showDiff = $derived(entry.linesAdded > 0 || entry.linesRemoved > 0);
 
 .pr-num {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: var(--text-ui);
   color: var(--color-text-muted);
   letter-spacing: 0.02em;
 }
@@ -83,9 +88,8 @@ const showDiff = $derived(entry.linesAdded > 0 || entry.linesRemoved > 0);
 .diff {
   display: inline-flex;
   gap: 0.35rem;
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-ui);
 }
 
 .diff .plus {
@@ -98,7 +102,7 @@ const showDiff = $derived(entry.linesAdded > 0 || entry.linesRemoved > 0);
 
 .description {
   margin: 0.25rem 0 0;
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   color: var(--color-text-secondary);
   line-height: 1.55;
 }

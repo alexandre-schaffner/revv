@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { Repository } from "@revv/shared";
+import CalendarDots from "phosphor-svelte/lib/CalendarDots";
 import House from "phosphor-svelte/lib/House";
 import Plus from "phosphor-svelte/lib/Plus";
 import User from "phosphor-svelte/lib/User";
@@ -69,7 +70,11 @@ function handleAddRepo(): void {
 			</Tooltip.Trigger>
 			<Tooltip.Content side="right" sideOffset={8}>Home</Tooltip.Content>
 		</Tooltip.Root>
-		<div class="rail-divider" aria-hidden="true"></div>
+		<Tooltip.Root>
+      <Tooltip.Trigger><a href="/recaps" class="rail-action home-button" class:home-button--active={page.url.pathname === "/recaps"} aria-label="Recaps" aria-current={page.url.pathname === "/recaps" ? "page" : undefined}><CalendarDots size={18} /></a></Tooltip.Trigger>
+      <Tooltip.Content side="right" sideOffset={8}>Recaps</Tooltip.Content>
+    </Tooltip.Root>
+    <div class="rail-divider" aria-hidden="true"></div>
 	</div>
 
 	<div class="rail-top">
@@ -294,7 +299,7 @@ function handleAddRepo(): void {
 	}
 
 	.folder-pill-fallback {
-		font-size: 12px;
+		font-size: var(--text-ui);
 		font-weight: 600;
 		color: var(--color-text-secondary);
 		text-transform: uppercase;
@@ -304,7 +309,7 @@ function handleAddRepo(): void {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		font-size: 12px;
+		font-size: var(--text-ui);
 		font-weight: 600;
 		color: var(--color-text-secondary);
 		text-transform: uppercase;
@@ -327,8 +332,9 @@ function handleAddRepo(): void {
 			inset 0 0 0 1px var(--color-border-subtle),
 			0 1px 2px rgba(42, 40, 37, 0.06);
 		color: var(--color-text-secondary);
-		font-size: 9px;
-		font-weight: 600;
+		font-size: var(--text-xs);
+		letter-spacing: var(--text-xs--letter-spacing);
+		font-weight: 500;
 		font-variant-numeric: tabular-nums;
 		line-height: 1;
 	}
