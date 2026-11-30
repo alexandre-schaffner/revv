@@ -45,43 +45,50 @@ colors:
 
 typography:
   editorial-display:
-    fontFamily: "Newsreader, Georgia, serif"
+    fontFamily: "ui-serif, Georgia, serif"
     fontSize: "2.75rem"
     fontWeight: 500
     lineHeight: 1.05
-    letterSpacing: "-0.02em"
+    letterSpacing: "0"
   display:
-    fontFamily: "Inter, system-ui, sans-serif"
-    fontSize: "1.5rem"
-    fontWeight: 600
+    fontFamily: "system-ui, -apple-system, sans-serif"
+    fontSize: "2rem"
+    fontWeight: 500
     lineHeight: 1.2
-    letterSpacing: "-0.01em"
+    letterSpacing: "0"
   headline:
-    fontFamily: "Inter, system-ui, sans-serif"
+    fontFamily: "system-ui, -apple-system, sans-serif"
     fontSize: "1.125rem"
     fontWeight: 600
-    lineHeight: 1.3
-  title:
-    fontFamily: "Inter, system-ui, sans-serif"
-    fontSize: "0.9375rem"
-    fontWeight: 600
     lineHeight: 1.4
+    letterSpacing: "0"
+  title:
+    fontFamily: "system-ui, -apple-system, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 600
+    lineHeight: 1.5
+    letterSpacing: "0"
   body:
-    fontFamily: "Inter, system-ui, sans-serif"
+    fontFamily: "system-ui, -apple-system, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
-    lineHeight: 1.5
-  label:
-    fontFamily: "Inter, system-ui, sans-serif"
-    fontSize: "0.75rem"
-    fontWeight: 500
-    lineHeight: 1.3
-    letterSpacing: "0.01em"
-  mono:
-    fontFamily: "JetBrains Mono, Fira Code, monospace"
+    lineHeight: 1.7
+  ui:
+    fontFamily: "system-ui, -apple-system, sans-serif"
     fontSize: "0.8125rem"
     fontWeight: 400
-    lineHeight: 1.5
+    lineHeight: 1.25rem
+  label:
+    fontFamily: "system-ui, -apple-system, sans-serif"
+    fontSize: "0.75rem"
+    fontWeight: 500
+    lineHeight: 1rem
+    letterSpacing: "0"
+  mono:
+    fontFamily: "ui-monospace, Menlo, monospace"
+    fontSize: "0.8125rem"
+    fontWeight: 400
+    lineHeight: 1.25rem
 
 rounded:
   sm: "4px"
@@ -256,42 +263,89 @@ is "considered" rather than "alarming." Stock-bright severity reads as a prototy
 
 ## 3. Typography
 
-**Body + UI Font:** Inter (with `system-ui, sans-serif` fallback)
-**Mono Font:** JetBrains Mono (with `Fira Code, monospace` fallback)
-**Editorial Display Font:** Newsreader (with `Georgia, serif` fallback). Scoped — see
+**Body + UI Font:** SF Pro (`system-ui`)
+**Mono Font:** SF Mono (`ui-monospace`, `Menlo` fallback)
+**Editorial Display Font:** New York (`ui-serif`, `Georgia` fallback). Scoped — see
 the Editorial-Display Carve-out below.
 
-**Character:** A single warm humanist sans for the whole interface, paired with a clean
-geometric mono for code and identifiers, and one editorial display serif reserved for
-AI-authored long-form moments. Inter is used at restrained weights (400, 500, 600) and
-modest sizes. The hierarchy is built from scale and weight contrast, not from six
-display families competing for attention.
+**Character:** Apple's own type, the faces of every native window beside Revv: SF Pro for
+the whole interface, SF Mono for code and identifiers, and New York, the serif drawn to
+sit with SF, reserved for AI-authored long-form moments. Revv is a macOS-only app in a
+WKWebView, so all three are on every machine it runs on and ship zero bytes. They are
+reached through the generic families WebKit maps to them; the names "SF Mono" and "New
+York" don't resolve from a page. SF Mono's x-height is a hair taller than SF Pro's, so an
+identifier in mono sits on the line of the sentence around it. The hierarchy is built from
+scale and weight contrast, not from competing families.
+
+### Scale
+
+Every font size is a `--text-*` step in `app.css`; there are no literals in between
+(`bun run check:typography` enforces it). Each step carries its leading. The tracking
+tokens are all 0: SF Pro and New York pick their optical size (Text, Display) and its
+tracking from the font size, opening the small sizes and closing the large ones. A
+negative letter-spacing on top doubles that and makes display type touch.
+
+| Step | Size | Tracking | Role |
+| --- | --- | --- | --- |
+| `xs` | 12px | 0 | tertiary, busy views only: badges, kbd, chart ticks, counts (the floor) |
+| `ui` | 13px | 0 | secondary: metadata and captions beside 14px text, dense prose |
+| `sm` | 14px | 0 | the default: rows, menus, controls, body copy |
+| `base` | 16px | 0 | panel titles, section headings |
+| `lg` | 18px | 0 | section titles |
+| `xl` | 20px | 0 | page section headings |
+| `2xl` | 24px | 0 | dialog and pane titles |
+| `3xl` | 32px | 0 | page titles (PR title, file title) |
+| `4xl` / `5xl` | 36 / 44px | 0 | editorial heroes (serif) |
+
+14px is the default for anything read, 13px the secondary line beside it (a title at 14 over its
+metadata at 13), 12px tertiary and the floor. Text a
+user is meant to read uses `--color-text-subtle` or darker, never `--color-text-muted`
+(a decorative grey). The app never overrides `-webkit-font-smoothing`: forcing `antialiased`
+switches off macOS's stem darkening and renders every glyph a weight lighter.
+
+Uppercase gets `--tracking-caps` (0.06em) in sans and `--tracking-eyebrow` (0.12em) in mono.
 
 ### Hierarchy
 
-- **Editorial Display** (Newsreader, 500, 2.25–2.75rem, 1.05): scoped to AI-authored
+- **Editorial Display** (New York, 500, `4xl`–`5xl`): scoped to AI-authored
   long-form heroes. Reading-room voice. See carve-out below.
-- **Display** (Inter, 600, 1.5rem, 1.2): rare; reserved for page-level titles when one
-  exists.
-- **Headline** (Inter, 600, 1.125rem, 1.3): panel headers.
-- **Title** (Inter, 600, 0.9375rem, 1.4): card titles, PR titles in the list.
-- **Body** (Inter, 400, 0.875rem, 1.5): all running text. Body line length caps at 70ch
-  in prose contexts (walkthrough markdown, recap text).
-- **Label** (Inter, 500, 0.75rem, 0.01em letter-spacing): inline labels, metadata, tab
-  text. Never uppercase by default; case is meaningful, not decorative.
-- **Mono** (JetBrains Mono, 400, 0.8125rem): code in diffs, identifiers in prose,
-  filenames in lists.
+- **Display** (SF Pro, 500, `3xl`): page titles. Large type stays at 500; weight is not
+  how a 32px title earns attention.
+- **Headline** (SF Pro, 600, `lg`): panel headers.
+- **Title** (SF Pro, 600, `base`): card titles, section headings.
+- **Reading** (SF Pro, 400, `base`, 1.75, `--color-text-prose`): documents read top to bottom
+  (walkthrough, PR description, sentiment) use `prose prose-reading`, set like a blog article:
+  running text held to 36em (~80 characters) while code, tables and diagrams keep the full
+  column; a chapter's standfirst adds `prose-lede` (`lg`, secondary ink).
+- **Body** (SF Pro, 400, `sm`, 1.7): other markdown (`prose prose-sm`: chat, annotations,
+  comments); dense side panels use `prose-dense` (`ui`, 1.6). Markdown headings are 600 at
+  every level.
+- **UI** (SF Pro, 400/500, `ui`): rows, menus, controls.
+- **Label** (SF Pro, 500, `xs`): inline labels, metadata, tab text. Never uppercase by
+  default; case is meaningful, not decorative.
+- **Mono** (SF Mono, 400): code, identifiers, filenames. Code blocks sit on two lines
+  only: the review diff at `sm` on 22px (`--leading-code-diff`), every other block
+  (walkthrough excerpts, markdown fences, chat, tool output, logs, commit bodies) at `ui`
+  on 20px (`--leading-code`), tab width 2. Inline code is 0.925em in prose (0.875em in the
+  reading tier) on a chip that keeps its padding when it wraps.
+- **Code figure**: a fenced block and a walkthrough code or diff block are the same
+  object: the diff's paper (`--color-diff-bg`), a 1px `--color-border` frame, a 10px
+  radius. Shiki's own theme background never shows.
+
+Weights are 400 (text), 500 (titles in rows, active controls, display) and 600 (headings
+16px and up, emphasis). Text 14px and under that needs to stand out takes 500 (SF's
+Medium), not 600. Nothing bolder: 700 reads as shouting.
 
 ### Named Rules
 
-**The Two-and-a-Half-Family Rule.** Inter is the only sans for UI and body. JetBrains
-Mono is the only mono for code and identifiers. Newsreader is the only editorial
+**The Two-and-a-Half-Family Rule.** SF Pro is the only sans for UI and body. SF Mono
+is the only mono for code and identifiers. New York is the only editorial
 display serif, and only on AI-authored long-form heroes (see carve-out). No condensed
 sans, no second body family, no display sans, no decorative serif elsewhere. The
-half-family is half because Newsreader appears at most once per screen and never below
+half-family is half because New York appears at most once per screen and never below
 1.875rem.
 
-**The Editorial-Display Carve-out.** Newsreader is permitted only on hero titles of
+**The Editorial-Display Carve-out.** New York is permitted only on hero titles of
 AI-authored long-form surfaces:
 
 - Recap hero (`RecapHeroBig.date`, `RecapSidebar.date`).
@@ -301,16 +355,18 @@ AI-authored long-form surfaces:
 - Settings page section titles where they carry a reading-room voice.
 
 These are the surfaces where an agent is talking *to* the reader at length, so the
-serif earns the reading-room association the brand wants. Newsreader is never used
+serif earns the reading-room association the brand wants. New York is never used
 for product chrome (buttons, tabs, sidebars, dialogs), never for body prose, and never
-below 1.875rem. If a new surface wants Newsreader, ask whether it's AI-authored
-long-form first; if not, use Inter.
+below 1.875rem. If a new surface wants New York, ask whether it's AI-authored
+long-form first; if not, use SF Pro.
 
-**The Earned-Uppercase Rule.** Uppercase is prohibited as a decorative style. Use
-sentence case for everything except technical identifiers that are uppercase by
-convention (HTTP verbs, env var names, type names). The mono eyebrow pattern
-(0.6875rem mono, 0.18em letter-spacing, uppercase) is exempt — it's a structural
-section marker, not decoration.
+**The Earned-Uppercase Rule.** Uppercase is for badges and chips only: one or two words
+inside a filled or bordered pill ("HIGH RISK", "FIXED"), plus single-letter marks. Section
+labels, stat labels, group headings and eyebrows are sentence case, 13px sans, in
+`--color-text-subtle`. A label that only restates the heading under it is cut; a fact about
+the heading (a recap's kind, a sync time) goes under it, not above. Mono is for code, paths,
+SHAs and PR numbers, never for labels or counts: figures are SF Pro with
+`tabular-nums`. (Onboarding keeps its own ceremonial voice and is the one exception.)
 
 **The 65–75ch Rule.** Body prose in walkthrough markdown, recap content, and chat
 messages caps at 70ch (`max-w-prose` in Tailwind). The diff is exempt; code wraps to
@@ -469,8 +525,8 @@ is alive.
 - **Do** translate buttons 1px down on `:active`. The press is tactile and on
   purpose.
 - **Do** cap body prose at 70ch (Tailwind's `max-w-prose`). The diff is exempt.
-- **Do** reach for Newsreader on AI-authored long-form hero titles (recap hero,
-  walkthrough section heads, onboarding hero copy). Inter everywhere else.
+- **Do** reach for New York on AI-authored long-form hero titles (recap hero,
+  walkthrough section heads, onboarding hero copy). SF Pro everywhere else.
 - **Do** honor `prefers-reduced-motion` as a contract. Opt back in only for motion
   that carries meaning, using `.motion-essential-*` classes.
 - **Do** use motion tokens from the `@theme` block: `duration-snap`,
@@ -501,7 +557,7 @@ is alive.
   weight or content, the grid is the lazy answer.
 - **Don't** reach for a modal as the first thought. Inline expansion, progressive
   disclosure, and side panels exhaust before a modal is justified.
-- **Don't** use Newsreader for product chrome, body prose, or any heading below
+- **Don't** use New York for product chrome, body prose, or any heading below
   1.875rem. The serif is reserved for AI-authored long-form heroes; using it anywhere
   else dilutes the carve-out into a decorative second body family.
 - **Don't** animate CSS layout properties. Translate, scale, opacity, and color only.

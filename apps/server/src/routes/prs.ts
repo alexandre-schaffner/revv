@@ -2,6 +2,7 @@ import {
   guessImageContentType,
   MERGE_METHODS,
   normalizeGithubHost,
+  parseRepoImageUrl,
   sameGithubHost,
 } from "@revv/shared";
 import { Effect } from "effect";
@@ -28,6 +29,9 @@ import { SyncService } from "../services/Sync";
 import { runRoute, withAccount, withAuth } from "./middleware";
 import { ownedBy } from "./ownership";
 import { literalUnion } from "./schemas";
+
+/** What an embedded repository image may weigh: a long screen-recording GIF, not a release asset. */
+const REPO_IMAGE_MAX_BYTES = 25 * 1024 * 1024;
 
 /**
  * Resolve the `?at=` query param to the SHA the review should be scoped to,
@@ -314,6 +318,50 @@ const prByIdRoutes = new Elysia({ prefix: "/api/prs" })
         side: t.Union([t.Literal("base"), t.Literal("head")]),
       }),
     },
+  )
+  .get(
+    "/:id/repo-image",
+    async (ctx) => {
+      // An image a PR's markdown links from its repository
+      // (`…/blob/<ref>/x.gif?raw=true`, `…/raw/<ref>/x.png`). In a private
+      // repository those links answer only a signed-in browser, which the
+      // app's webview isn't, so the bytes come through the contents API as
+      // the PR's own account, and only from the PR's host.
+      return runRoute(
+        Effect.gen(function* () {
+          const prContext = yield* PrContextService;
+          const github = yield* GitHubGateway;
+          const { client } = yield* prContext.forPr(ctx.params.id);
+          const image = parseRepoImageUrl(ctx.query.url, client.host);
+          if (!image) {
+            return new Response("Not a repository image on this PR's host", { status: 400 });
+          }
+          const bytes = yield* github.files.rawBytes(
+            client,
+            `${image.owner}/${image.repo}`,
+            image.path,
+            image.ref,
+          );
+          if (bytes.byteLength > REPO_IMAGE_MAX_BYTES) {
+            return new Response("Image too large", { status: 413 });
+          }
+          const contentType = guessImageContentType(image.path);
+          return new Response(new Blob([bytes as BlobPart], { type: contentType }), {
+            status: 200,
+            headers: {
+              "Content-Type": contentType,
+              "Content-Length": String(bytes.byteLength),
+              "X-Content-Type-Options": "nosniff",
+              // A commit SHA names fixed bytes; a branch can move.
+              "Cache-Control": /^[0-9a-f]{40}$/i.test(image.ref)
+                ? "private, max-age=31536000, immutable"
+                : "private, max-age=300",
+            },
+          });
+        }),
+      );
+    },
+    { query: t.Object({ url: t.String() }) },
   )
   .get("/:id/suggestions", (ctx) =>
     runRoute(suggestionsForPr(ctx.params.id).pipe(Effect.map((suggestions) => ({ suggestions })))),
