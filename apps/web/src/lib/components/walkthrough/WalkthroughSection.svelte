@@ -248,7 +248,6 @@ $effect(() => {
 		font-family: var(--font-serif);
 		font-size: var(--text-2xl);
 		font-weight: 500;
-		letter-spacing: -0.012em;
 		line-height: 1.15;
 		color: var(--color-text-primary);
 		margin: 0;

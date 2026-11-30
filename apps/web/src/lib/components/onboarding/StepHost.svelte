@@ -378,7 +378,6 @@ async function handleContinue() {
 		font-family: var(--font-serif);
 		font-size: var(--text-xl);
 		color: var(--ob-text-heading);
-		letter-spacing: -0.005em;
 	}
 
 	.option[data-selected='true'] .option-name {

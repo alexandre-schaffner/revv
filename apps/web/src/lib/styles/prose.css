@@ -129,22 +129,13 @@
   letter-spacing: var(--text-lg--letter-spacing);
 }
 
-/* Headings, tuned for Geist. The plugin's 800/700 read as shouting in Geist,
-   which runs darker than Inter at the same weight; one weight (600) with the
-   tracking closing in as the size grows keeps the hierarchy in size, not ink.
-   Balanced wrapping stops a two-line heading from leaving one word behind. */
+/* Headings: the plugin's 800/700 read as shouting; one weight (600) keeps the
+   hierarchy in size, not ink. No tracking: SF Pro switches to its Display cut
+   at 20px and closes in on its own. Balanced wrapping stops a two-line heading
+   from leaving one word behind. */
 .prose :where(h1, h2, h3, h4):not(:where([class~="not-prose"], [class~="not-prose"] *)) {
   font-weight: 600;
   text-wrap: balance;
-}
-.prose :where(h1):not(:where([class~="not-prose"], [class~="not-prose"] *)) {
-  letter-spacing: -0.022em;
-}
-.prose :where(h2):not(:where([class~="not-prose"], [class~="not-prose"] *)) {
-  letter-spacing: -0.016em;
-}
-.prose :where(h3):not(:where([class~="not-prose"], [class~="not-prose"] *)) {
-  letter-spacing: -0.01em;
 }
 
 /* Running text: no single word stranded on the last line. */
@@ -154,21 +145,55 @@
 
 /* Drop the plugin's `` `code` `` backtick pseudo-elements and give inline code
    a subtle chip instead, matching the rest of the UI. (Code inside fenced
-   blocks / Shiki output is left to its own block styling.) Geist Mono shares
-   Geist's x-height, so at the plugin's 0.857em the chip read a size smaller
-   than the sentence around it; 0.9em lines the lowercase up. Regular weight:
+   blocks / Shiki output is left to its own block styling.) SF Mono's x-height
+   is a hair taller than SF Pro's (0.53 against 0.51em), so at the plugin's
+   0.857em the chip read a size smaller than the sentence around it; 0.925em
+   lines the lowercase up. Regular weight:
    the chip already sets it apart, and 500 mono in a 14px line went blotchy. */
 .prose :where(code):not(:where(pre code, .shiki code))::before,
 .prose :where(code):not(:where(pre code, .shiki code))::after {
   content: none;
 }
 .prose :where(code):not(:where(pre code, .shiki code)) {
+  /* A chip that wraps keeps its padding and rounded ends on both lines. */
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
   font-family: var(--font-mono);
   font-size: 0.925em; /* 13px in dense prose, 13px-ish in 14px prose: never under the floor */
   font-weight: 400;
   background: var(--color-bg-tertiary);
   padding: 0.1em 0.35em;
   border-radius: 4px;
+}
+
+/* Fenced code: the same figure as a walkthrough code block, in every
+   markdown surface and at every density. The diff's paper and border, a 10px
+   radius, and the app's code type: 13px on a 20px line, whatever the prose
+   size around it (the plugin scales `pre` with the text, which left chat
+   fences at 12px on 20px and reading fences at 14px on 24px). Shiki paints
+   its theme's background inline, so only !important replaces it. `:root`
+   lifts the rule over the plugin's size modifiers, as above. */
+:root .prose :where(pre):not(:where([class~="not-prose"], [class~="not-prose"] *)) {
+  /* biome-ignore lint/complexity/noImportantStyles: Shiki writes the block's background inline */
+  background-color: var(--color-diff-bg) !important;
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-family: var(--font-mono);
+  font-size: var(--text-ui);
+  line-height: var(--leading-code);
+  font-variant-ligatures: none;
+  tab-size: 2;
+}
+:root .prose :where(pre code):not(:where([class~="not-prose"], [class~="not-prose"] *)) {
+  font-size: inherit;
+  line-height: inherit;
+}
+/* The horizontal scrollbar runs along the block's bottom padding: inset it
+   from the rounded corners so the thumb never meets the border's curve. */
+:root .prose pre::-webkit-scrollbar-track {
+  margin-inline: 10px;
 }
 
 /* User chat bubble — its surface is the teal-tinted paper of

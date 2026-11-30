@@ -193,7 +193,7 @@ function toggle(sha: string): void {
 		background: var(--color-bg-secondary);
 		font-family: var(--font-mono);
 		font-size: var(--text-ui);
-		line-height: 1.5;
+		line-height: var(--leading-code);
 		color: var(--color-text-secondary);
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;

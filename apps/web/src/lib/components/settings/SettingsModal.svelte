@@ -305,7 +305,6 @@ function handleKeydown(e: KeyboardEvent): void {
 		font-family: var(--font-serif);
 		font-size: var(--text-2xl);
 		font-weight: 500;
-		letter-spacing: -0.015em;
 		line-height: 1;
 		color: var(--color-text-primary);
 	}

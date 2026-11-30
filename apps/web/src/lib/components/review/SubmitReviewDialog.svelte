@@ -494,7 +494,6 @@ function onDialogKeydown(e: KeyboardEvent): void {
 		font-size: var(--text-base);
 		font-weight: 600;
 		line-height: 1.3;
-		letter-spacing: -0.01em;
 		color: var(--color-text-primary);
 	}
 
@@ -655,7 +654,6 @@ function onDialogKeydown(e: KeyboardEvent): void {
 		font-family: var(--font-sans);
 		font-size: var(--text-sm);
 		font-weight: 500;
-		letter-spacing: -0.005em;
 		color: var(--color-text-primary);
 	}
 
@@ -802,7 +800,6 @@ function onDialogKeydown(e: KeyboardEvent): void {
 		font: inherit;
 		font-size: var(--text-sm);
 		font-weight: 500;
-		letter-spacing: -0.005em;
 		white-space: nowrap;
 		cursor: pointer;
 		transition:

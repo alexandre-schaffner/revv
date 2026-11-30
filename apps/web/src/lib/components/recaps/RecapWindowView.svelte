@@ -186,7 +186,6 @@ async function onGenerate(): Promise<void> {
 		font-family: var(--font-serif);
 		font-size: var(--text-5xl);
 		font-weight: 500;
-		letter-spacing: -0.02em;
 		line-height: 1.05;
 		color: var(--color-text-primary);
 		text-wrap: balance;

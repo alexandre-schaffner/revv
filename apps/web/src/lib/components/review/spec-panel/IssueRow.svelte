@@ -181,7 +181,6 @@ function stopPropagation(e: MouseEvent): void {
         font-size: var(--text-sm);
         font-weight: 500;
         color: var(--color-text-secondary);
-        letter-spacing: -0.005em;
         line-height: 1.3;
         white-space: nowrap;
         overflow: hidden;

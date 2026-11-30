@@ -45,7 +45,7 @@ function walk(dir: string): void {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (entry.name !== "fonts") walk(path);
+      walk(path);
       continue;
     }
     if (!/\.(svelte|css)$/.test(entry.name)) continue;

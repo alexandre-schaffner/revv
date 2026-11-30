@@ -190,7 +190,6 @@ let {
 		font-size: var(--text-base);
 		font-weight: 600;
 		line-height: 1.3;
-		letter-spacing: -0.01em;
 		overflow-wrap: anywhere;
 	}
 

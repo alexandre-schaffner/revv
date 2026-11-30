@@ -256,10 +256,6 @@ const ledeHtml = $derived(sanitizeLedeHtml(latestDetail?.lede ?? ""));
 		max-width: 70ch;
 	}
 
-	.recap-card-prose :global(:is(h1, h2, h3)) {
-		letter-spacing: -0.015em;
-	}
-
 	.recap-card-no-content {
 		font-size: var(--text-sm);
 		color: var(--color-text-secondary);

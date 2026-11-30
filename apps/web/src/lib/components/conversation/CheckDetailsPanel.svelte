@@ -292,7 +292,7 @@ function copyLog(details: CheckDetails): void {
 		background: var(--color-diff-bg, var(--color-bg-secondary));
 		font-family: var(--font-mono);
 		font-size: var(--text-ui);
-		line-height: 1.55;
+		line-height: var(--leading-code);
 		color: var(--color-text-secondary);
 	}
 

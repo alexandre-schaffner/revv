@@ -130,7 +130,6 @@ const header = $derived(buildRecapHeader(recap, period, now(60_000)));
   font-family: var(--font-serif);
   font-size: var(--text-3xl);
   font-weight: 500;
-  letter-spacing: -0.02em;
   line-height: 1.08;
   color: var(--color-text-primary);
   text-wrap: balance;

@@ -230,7 +230,6 @@ const panel = $derived(getActivePanel());
 		font-weight: 500;
 		color: var(--color-text-primary);
 		line-height: 1.2;
-		letter-spacing: -0.02em;
 		margin: 0;
 		font-family: var(--font-mono);
 		word-break: break-all;

@@ -33,7 +33,7 @@ const resolved = $derived(getReposFetchAttempted());
 	</div>
 {:else if resolved}
 	<div class="flex h-full flex-col items-center justify-center text-center">
-		<h1 class="text-4xl font-semibold tracking-tight text-text-primary">Revv</h1>
+		<h1 class="text-4xl font-semibold text-text-primary">Revv</h1>
 		<p class="mt-2 text-sm text-text-secondary">AI-powered code review</p>
 		<p class="mt-4 flex flex-col items-center gap-1.5 text-ui text-text-muted">
 			{@render hint("palette:search", "to open a pull request")}

@@ -300,7 +300,7 @@ let open = $state(false);
 		background: color-mix(in srgb, var(--color-muted) 50%, transparent);
 		font-family: var(--font-mono);
 		font-size: var(--text-ui);
-		line-height: 1.5;
+		line-height: var(--leading-code);
 		white-space: pre-wrap;
 		word-break: break-word;
 		color: var(--color-text-primary);

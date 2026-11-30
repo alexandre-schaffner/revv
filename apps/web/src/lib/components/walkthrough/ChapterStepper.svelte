@@ -247,7 +247,6 @@ const tickerRows = $derived(
 		font-family: var(--font-serif);
 		font-size: var(--text-lg);
 		font-weight: 500;
-		letter-spacing: -0.012em;
 		line-height: 1.05;
 		color: var(--color-text-primary);
 		white-space: nowrap;

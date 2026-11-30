@@ -28,7 +28,7 @@ export type ToolInputProps = HTMLAttributes<HTMLDivElement> & {
 	>
 		<h4 class="font-medium text-muted-foreground text-ui">Parameters</h4>
 		<div class="rounded-md bg-muted/50">
-			<pre class="overflow-x-auto p-3 text-ui font-mono"><code>{formatted}</code></pre>
+			<pre class="overflow-x-auto p-3 text-ui leading-code font-mono"><code>{formatted}</code></pre>
 		</div>
 	</div>
 {/if}

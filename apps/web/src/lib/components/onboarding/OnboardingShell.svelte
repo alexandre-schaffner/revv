@@ -380,7 +380,6 @@ const scrollStage: Action<HTMLElement, number> = (node) => {
 		font-weight: 400;
 		font-size: clamp(34px, 5.2vw, 54px);
 		line-height: 1.08;
-		letter-spacing: -0.015em;
 		color: var(--ob-text-heading);
 		margin: 0;
 		display: flex;

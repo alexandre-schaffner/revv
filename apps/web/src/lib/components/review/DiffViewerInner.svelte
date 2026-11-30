@@ -515,15 +515,11 @@ onDestroy(() => {
 	.diff-inner {
 		min-height: 100%;
 		width: 100%;
-		--diffs-gap-inline: 8px;
-		--diffs-tab-size: 2;
-		/* Pierre falls back to SF Mono and system-ui; the diff speaks the app's type. */
-		--diffs-font-family: var(--font-mono);
-		--diffs-header-font-family: var(--font-sans);
-		/* Code is what a review is read in: the 14px default, on a 22px line so
-		   long runs of it stay easy to track. */
+		/* Code is what a review is read in: a step up from the app's 13px code,
+		   on a 22px line so long runs of it stay easy to track. Family, tab size
+		   and gaps come from the app-wide Pierre defaults (app.css). */
 		--diffs-font-size: var(--text-sm);
-		--diffs-line-height: 1.375rem;
+		--diffs-line-height: var(--leading-code-diff);
 		--diffs-min-number-column-width: 2ch;
 	}
 

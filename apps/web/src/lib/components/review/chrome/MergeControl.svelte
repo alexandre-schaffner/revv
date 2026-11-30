@@ -276,7 +276,6 @@ async function runMerge(method: MergeMethod): Promise<void> {
     font-family: inherit;
     font-size: var(--text-sm);
     font-weight: 500;
-    letter-spacing: -0.01em;
     color: inherit;
     cursor: pointer;
     white-space: nowrap;
