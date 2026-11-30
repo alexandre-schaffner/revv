@@ -11,6 +11,8 @@ import { openExternal } from "$lib/utils/open-external";
 import MarkdownEditor from "./MarkdownEditor.svelte";
 
 interface Props {
+  /** The PR the comment is on, for images linked from its repository. */
+  prId?: string | undefined;
   author: ConversationActor;
   createdAt: string;
   body: string;
@@ -25,6 +27,7 @@ interface Props {
 }
 
 let {
+  prId,
   author,
   createdAt,
   body,
@@ -121,7 +124,7 @@ async function confirmDelete(): Promise<void> {
 			/>
 		</div>
 	{:else if body.trim()}
-		<div class="comment-body"><Markdown source={body} trust="external" density="dense" class="wrap-anywhere" /></div>
+		<div class="comment-body"><Markdown source={body} trust="external" density="dense" imagesOf={prId} class="wrap-anywhere" /></div>
 	{:else if emptyText}
 		<p class="comment-body comment-empty">{emptyText}</p>
 	{/if}

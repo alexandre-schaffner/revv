@@ -207,6 +207,7 @@ useCommands([
 			<div class="slot-description">
 				{#key prId}
 					<PrDescription
+						{prId}
 						body={conversation.body}
 						onsave={canEditBody ? (body) => editBody(prId, body) : undefined}
 					/>

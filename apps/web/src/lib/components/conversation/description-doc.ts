@@ -83,8 +83,18 @@ const SourceBlock = Extension.create({
   },
 });
 
-/** The schema extensions, shared by the editor and the markdown manager. */
-export function descriptionExtensions(rawBlock: AnyExtension = RawBlock): AnyExtension[] {
+/** The image node: inline, as GitHub renders `![alt](src)` in running text. */
+export const DescriptionImage = Image.configure({ inline: true });
+
+/**
+ * The schema extensions, shared by the editor and the markdown manager. The
+ * editor passes its own raw-block and image extensions, which add node views
+ * on the same schema.
+ */
+export function descriptionExtensions(
+  rawBlock: AnyExtension = RawBlock,
+  image: AnyExtension = DescriptionImage,
+): AnyExtension[] {
   return [
     StarterKit.configure({
       // Markdown has no underline; GitHub would get `<u>` tags.
@@ -94,7 +104,7 @@ export function descriptionExtensions(rawBlock: AnyExtension = RawBlock): AnyExt
     TableKit,
     TaskList,
     TaskItem.configure({ nested: true }),
-    Image.configure({ inline: true }),
+    image,
     rawBlock,
     SourceBlock,
   ];

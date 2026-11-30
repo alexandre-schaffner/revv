@@ -4,10 +4,12 @@ import { Placeholder } from "@tiptap/extensions";
 import CaretDown from "phosphor-svelte/lib/CaretDown";
 import { onDestroy, onMount, untrack } from "svelte";
 import { Button } from "$lib/components/ui/button/index.js";
+import { repoImageUrl, watchRepoImages } from "$lib/conversation/repo-images";
 import { renderMarkdownBlocks } from "$lib/markdown/render";
 import { interceptExternalLinks, openExternal } from "$lib/utils/open-external";
 import {
   DescriptionCodec,
+  DescriptionImage,
   type DescriptionSource,
   descriptionExtensions,
   RawBlock,
@@ -19,12 +21,14 @@ import {
 // failed save keeps the draft on screen until it lands or is discarded.
 
 interface Props {
+  /** The PR the description belongs to; its images are fetched as its account. */
+  prId: string;
   body: string;
   /** Absent when the viewer can't edit the description. */
   onsave?: ((body: string) => Promise<boolean>) | undefined;
 }
 
-let { body, onsave }: Props = $props();
+let { prId, body, onsave }: Props = $props();
 
 type SaveState = "idle" | "saving" | "failed";
 
@@ -59,8 +63,12 @@ const RawBlockView = RawBlock.extend({
         dom.classList.add("raw-block--empty");
       }
       dom.addEventListener("click", interceptExternalLinks);
+      // The block's DOM is ours alone (`ignoreMutation`), so its images can
+      // point at fetched bytes without the markdown noticing.
+      const stopWatching = watchRepoImages(dom, prId);
       return {
         dom,
+        destroy: stopWatching,
         // `<details>` toggles and link clicks are the block's own business.
         stopEvent: (event) => event.type === "click" || event.type === "mousedown",
         ignoreMutation: () => true,
@@ -69,7 +77,46 @@ const RawBlockView = RawBlock.extend({
   },
 });
 
-const extensions = descriptionExtensions(RawBlockView);
+// An image shows its fetched bytes (repo-images.ts) from an element the
+// editor doesn't read back, so the node keeps the link GitHub has.
+const ImageView = DescriptionImage.extend({
+  addNodeView() {
+    return ({ node }) => {
+      const img = document.createElement("img");
+      let current = node;
+      const label = () => {
+        img.alt = String(current.attrs.alt ?? "");
+        if (current.attrs.title) img.title = String(current.attrs.title);
+        else img.removeAttribute("title");
+      };
+      // No request for a private link that can only fail: the element waits
+      // for the fetched bytes, and takes the link itself when there are none.
+      const load = () => {
+        const src = String(current.attrs.src ?? "");
+        img.removeAttribute("src");
+        void repoImageUrl(prId, src).then((blobUrl) => {
+          if (String(current.attrs.src ?? "") === src) img.src = blobUrl ?? src;
+        });
+      };
+      label();
+      load();
+      return {
+        dom: img,
+        update: (next) => {
+          if (next.type !== current.type) return false;
+          const moved = next.attrs.src !== current.attrs.src;
+          current = next;
+          label();
+          if (moved) load();
+          return true;
+        },
+        ignoreMutation: () => true,
+      };
+    };
+  },
+});
+
+const extensions = descriptionExtensions(RawBlockView, ImageView);
 const codec = new DescriptionCodec(extensions);
 
 function current(): string | null {

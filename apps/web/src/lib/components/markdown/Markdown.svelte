@@ -1,6 +1,7 @@
 <script lang="ts">
 import { fromAction } from "svelte/attachments";
 import type { HTMLAttributes } from "svelte/elements";
+import { watchRepoImages } from "$lib/conversation/repo-images";
 import { isHighlighterReady } from "$lib/markdown/highlighter.svelte";
 import { prlensDiagrams } from "$lib/markdown/prlens-diagrams";
 import { createFadeRenderer, type MarkdownTrust, renderMarkdownBlocks } from "$lib/markdown/render";
@@ -17,6 +18,11 @@ type Props = Omit<HTMLAttributes<HTMLDivElement>, "children"> & {
    * chapter's standfirst at the lede.
    */
   density?: "regular" | "dense" | "reading" | "lede";
+  /**
+   * The PR this markdown was written on. Its images linked from the PR's
+   * private repository show through the PR's account (repo-images.ts).
+   */
+  imagesOf?: string | undefined;
 } & (
     | {
         trust: Extract<MarkdownTrust, "agent">;
@@ -30,6 +36,7 @@ let {
   source,
   trust,
   density = "regular",
+  imagesOf,
   fade = false,
   class: className,
   onclick,
@@ -65,6 +72,7 @@ function handleClick(event: MouseEvent & { currentTarget: EventTarget & HTMLDivE
 	)}
 	onclick={handleClick}
 	{@attach trust === "agent" ? fromAction(prlensDiagrams, getResolvedTheme) : null}
+	{@attach imagesOf ? (node: HTMLElement) => watchRepoImages(node, imagesOf) : null}
 >
 	{#each blocks as block}{@html block}{/each}
 </div>

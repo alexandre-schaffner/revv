@@ -107,6 +107,7 @@ const placed = $derived.by((): Placed[] => {
 			{@const item = row.item}
 			<li class="timeline-post">
 				<CommentCard
+					{prId}
 					author={item.author}
 					createdAt={item.createdAt}
 					body={item.body}
@@ -148,7 +149,7 @@ const placed = $derived.by((): Placed[] => {
 					{#if review.body.trim() || review.inlineCommentCount > 0}
 						<div class="review-body">
 							{#if review.body.trim()}
-								<Markdown source={review.body} trust="external" density="dense" class="wrap-anywhere" />
+								<Markdown source={review.body} trust="external" density="dense" imagesOf={prId} class="wrap-anywhere" />
 							{/if}
 							{#if review.inlineCommentCount > 0}
 								<button type="button" class="review-inline" onclick={() => setActiveTab('diff')}>
