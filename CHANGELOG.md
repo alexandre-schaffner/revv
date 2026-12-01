@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.36.0](https://github.com/alexandre-schaffner/revv/compare/v0.35.0...v0.36.0) (2026-11-30)
+
+
+### Features
+
+* **web:** refine PR conversation layout, edit descriptions inline, adopt Geist type system ([#266](https://github.com/alexandre-schaffner/revv/issues/266)) ([7d04927](https://github.com/alexandre-schaffner/revv/commit/7d04927590cf6f27fc6325283efcb5e83dff6f41))
+
+
+### Bug Fixes
+
+* Bump @google-cloud/storage from 8.2.0 to 8.4.0 ([#310](https://github.com/alexandre-schaffner/revv/issues/310)) ([ec2187e](https://github.com/alexandre-schaffner/revv/commit/ec2187e0d633a5bc729adc6f672812da20916463))
+* bump @typesafe-ai/sdk from 0.6.0 to 0.7.0 ([#312](https://github.com/alexandre-schaffner/revv/issues/312)) ([7593e73](https://github.com/alexandre-schaffner/revv/commit/7593e73d27c33752b1b367483b0bd18d2d572b07))
+* bump effect from 4.0.7 to 4.1.5 ([#311](https://github.com/alexandre-schaffner/revv/issues/311)) ([cf18bc4](https://github.com/alexandre-schaffner/revv/commit/cf18bc4fdc7c51d8a0cca80680b8838825680dde))
+* bump the patches group across 1 directory with 15 updates ([#325](https://github.com/alexandre-schaffner/revv/issues/325)) ([cea3e8e](https://github.com/alexandre-schaffner/revv/commit/cea3e8ef1d7f346a21a8c7a7ef0ef47df49cbb34))
+* bump the patches group across 1 directory with 3 updates ([#322](https://github.com/alexandre-schaffner/revv/issues/322)) ([58a1efd](https://github.com/alexandre-schaffner/revv/commit/58a1efdefe864b23e05d6b8915a915facd957c09))
+
 ## [0.35.0](https://github.com/alexandre-schaffner/revv/compare/v0.34.0...v0.35.0) (2026-11-20)
 
 
