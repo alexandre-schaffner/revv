@@ -322,6 +322,17 @@ export function withArtifactWarnings(okText: string, input: BlockVariantInput): 
 
 const isHunkHeader = (line: string): boolean => line.startsWith("@@");
 
+const GIT_EXTENDED_HEADER =
+  /^(diff --git |index |old mode |new mode |new file mode |deleted file mode |similarity index |rename from |rename to )/;
+
+/** Where a headerless patch's body starts: after its git and `---`/`+++` file headers. */
+function preambleEnd(lines: readonly string[]): number {
+  let k = 0;
+  while (k < lines.length && GIT_EXTENDED_HEADER.test(lines[k] ?? "")) k++;
+  if ((lines[k] ?? "").startsWith("--- ") && (lines[k + 1] ?? "").startsWith("+++ ")) k += 2;
+  return k;
+}
+
 /**
  * Synthesize a hunk header from its body line counts. The true source line
  * numbers are unrecoverable (a diff block carries no anchor), so ranges start
@@ -358,10 +369,19 @@ function synthesizeHunkHeader(body: readonly string[]): string {
 export function normalizeDiffPatch(patch: string): string {
   const lines = patch.split("\n");
   const firstHunk = lines.findIndex(isHunkHeader);
+  // The empty string after a final newline is no line of the hunk.
+  const end = lines.at(-1) === "" ? lines.length - 1 : lines.length;
 
   if (firstHunk === -1) {
     if (patch.trim().length === 0) return patch;
-    return `${synthesizeHunkHeader(lines)}\n${patch}`;
+    // The header goes after any file headers: above them, the parser reads
+    // `--- a/x` and `+++ b/x` as a removed and an added line.
+    const start = preambleEnd(lines);
+    return [
+      ...lines.slice(0, start),
+      synthesizeHunkHeader(lines.slice(start, end)),
+      ...lines.slice(start),
+    ].join("\n");
   }
 
   const out: string[] = lines.slice(0, firstHunk);
@@ -371,7 +391,9 @@ export function normalizeDiffPatch(patch: string): string {
     let j = i + 1;
     while (j < lines.length && !isHunkHeader(lines[j] ?? "")) j++;
     const body = lines.slice(i + 1, j);
-    out.push(parseHunkHeader(header) ? header : synthesizeHunkHeader(body));
+    out.push(
+      parseHunkHeader(header) ? header : synthesizeHunkHeader(lines.slice(i + 1, Math.min(j, end))),
+    );
     out.push(...body);
     i = j;
   }

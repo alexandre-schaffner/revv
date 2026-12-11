@@ -3,9 +3,20 @@ export const DEFAULT_GITHUB_HOST = "github.com";
 
 /** A host as typed (any case, with or without scheme or trailing slash), as stored. */
 export function normalizeGithubHost(raw: string): string {
-  let host = raw.trim().replace(/^https?:\/\//i, "");
-  while (host.endsWith("/")) host = host.slice(0, -1);
-  return host.trim().toLowerCase();
+  // To a fixed point: the stored form is normalized again wherever it is read
+  // back, so one pass that leaves a scheme or a slash behind
+  // (`https://https://x`, `x/ /`) would change it on the next read.
+  let host = raw;
+  for (;;) {
+    const next = host
+      .trim()
+      .replace(/^https?:\/\//i, "")
+      .replace(/\/+$/, "")
+      .trim()
+      .toLowerCase();
+    if (next === host) return host;
+    host = next;
+  }
 }
 
 /** Whether two hosts, however typed, name the same server. */

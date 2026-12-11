@@ -9,7 +9,8 @@
     "dev": "bun run --watch src/index.ts",
     "build": "bun build src/index.ts --outdir dist --target bun --external @effect/opentelemetry",
     "typecheck": "tsc --noEmit",
-    "test": "bun test"
+    "test": "bun test",
+    "test:tear": "tear test src/ai/providers/walkthrough-tools/pipeline.tear.ts --runs 200"
   },
   "dependencies": {
     "@agentclientprotocol/sdk": "^1.5.1",
@@ -38,6 +39,7 @@
     "@opentelemetry/exporter-trace-otlp-http": "^0.300.0"
   },
   "devDependencies": {
+    "@anomaly/tear": "0.3.0",
     "bun-types": "^1.4.5",
     "drizzle-kit": "^0.31.11",
     "typescript": "^6.0.3"

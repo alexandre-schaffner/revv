@@ -3,7 +3,10 @@
 // reads, and what its verdict does — retract the concern below the relevance
 // floor, or relabel its severity — committed before it is announced
 // (invariant 8). A concern already on GitHub, or edited since it was judged,
-// is left as it is.
+// is left as it is, and so is every concern of a row that stopped generating
+// before the verdict landed (a Stop or a supersede doesn't wait for the
+// judgments in flight): the generation pipeline never writes such a row
+// (invariant 7), and the concern stands as written, as when Jev is off.
 
 import type { ThreadEventMessage, WalkthroughIssue, WalkthroughStreamEvent } from "@revv/shared";
 import { and, asc, eq, ne } from "drizzle-orm";
@@ -100,6 +103,12 @@ export function applyJudgment(
   let updated: WalkthroughIssue | null = null;
 
   db.transaction(() => {
+    const run = db
+      .select({ status: walkthroughs.status })
+      .from(walkthroughs)
+      .where(eq(walkthroughs.id, walkthroughId))
+      .get();
+    if (run?.status !== "generating") return;
     const row = db.select().from(walkthroughIssues).where(eq(walkthroughIssues.id, issueId)).get();
     if (!row || row.walkthroughId !== walkthroughId || row.submittedAt !== null) return;
     if (row.description !== candidate.description || row.severity !== candidate.severity) return;
