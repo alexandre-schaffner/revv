@@ -6,7 +6,8 @@
         "scripts/export-telemetry.ts",
         "scripts/generate-grafana-dashboards.ts",
         "scripts/performance/*.test.ts",
-        "integrations/external-mcp-bridge/*.ts"
+        "integrations/external-mcp-bridge/*.ts",
+        ".github/projections/*/extract.mjs"
       ],
       "ignoreDependencies": ["@tauri-apps/cli", "concurrently"]
     },
