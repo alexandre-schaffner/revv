@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.36.1](https://github.com/alexandre-schaffner/revv/compare/v0.36.0...v0.36.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* Bump @opentelemetry/sdk-logs from 3.0.0 to 3.1.2 ([#329](https://github.com/alexandre-schaffner/revv/issues/329)) ([222ed1e](https://github.com/alexandre-schaffner/revv/commit/222ed1ee076f8c5cf8a7bc90f1450505fdc173c0))
+* Bump @tiptap/markdown from 3.32.0 to 3.35.1 ([#330](https://github.com/alexandre-schaffner/revv/issues/330)) ([1ecd980](https://github.com/alexandre-schaffner/revv/commit/1ecd9804655e5f25c87cf5b96553f8617eacd3e9))
+* bump dompurify and serde_json, correct action pin comments ([#336](https://github.com/alexandre-schaffner/revv/issues/336)) ([fd21d59](https://github.com/alexandre-schaffner/revv/commit/fd21d590b5502e7bbc966d5abbe05e31982eb002))
+* Bump marked from 18.1.2 to 18.4.0 ([#331](https://github.com/alexandre-schaffner/revv/issues/331)) ([eb64ff5](https://github.com/alexandre-schaffner/revv/commit/eb64ff5c6c749fa2efa0bce96baa01d69b20b0ef))
+* Bump remend from 1.3.1 to 1.5.1 ([#332](https://github.com/alexandre-schaffner/revv/issues/332)) ([1a1cd80](https://github.com/alexandre-schaffner/revv/commit/1a1cd80b8b80f5159cda9fc9597285967f40f89e))
+* Bump the patches group across 1 directory with 4 updates ([#334](https://github.com/alexandre-schaffner/revv/issues/334)) ([a9effd7](https://github.com/alexandre-schaffner/revv/commit/a9effd742a9ad00a76d2554f99b800462d73456e))
+* seven bugs found by tear, plus Projections for Revv's systems ([#335](https://github.com/alexandre-schaffner/revv/issues/335)) ([5d8034c](https://github.com/alexandre-schaffner/revv/commit/5d8034cb5a42ce5b0582f02d07c61270179967ec))
+
 ## [0.36.0](https://github.com/alexandre-schaffner/revv/compare/v0.35.0...v0.36.0) (2026-11-30)
 
 
