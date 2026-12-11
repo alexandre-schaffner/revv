@@ -1,0 +1,13 @@
+{
+  "id": "effect-services",
+  "title": "Effect services and layers",
+  "description": "Every Context.Service tag on the server, the Layer that builds it, and the services that Layer requires.",
+  "extractor": {
+    "command": ["bun", ".github/projections/effect-services/extract.mjs"],
+    "sources": [".github/projections/effect-services/extract.mjs"]
+  },
+  "renderer": "graph",
+  "execution": {
+    "scope": ["apps/server/src"]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "id": "api-routes",
+  "title": "HTTP API routes and guards",
+  "description": "Every Elysia route the server declares, the router that serves it, the auth plugin it sits behind (withAuth, withAccount, none) and whether the ownedBy guard runs before it.",
+  "extractor": {
+    "command": ["bun", ".github/projections/api-routes/extract.mjs"],
+    "sources": [".github/projections/api-routes/extract.mjs"]
+  },
+  "renderer": "graph",
+  "execution": {
+    "scope": ["apps/server/src/routes"]
+  }
+}

@@ -175,6 +175,14 @@ export const rateAxisHandler: WalkthroughToolHandler<RateAxisInput> = async (ctx
     const { row } = open;
 
     const { verdict, confidence } = input;
+    // A blank rationale doesn't rate the axis (isRatedAxis), so writing one
+    // over a rated axis would leave the row at Phase D with an axis unrated.
+    if (input.rationale.trim().length === 0) {
+      result = fail(
+        `Error: rate_axis requires a non-empty rationale for '${input.axis}'. Lead with what drove the verdict; for an axis that doesn't apply, start it with 'n/a for this PR — '.`,
+      );
+      return;
+    }
     if (verdict !== "pass" && input.citations.length === 0) {
       result = fail(
         `Error: verdict='${verdict}' requires at least one citation. Add a citation pointing to the specific line range, or downgrade to 'pass' with an explanatory rationale.`,

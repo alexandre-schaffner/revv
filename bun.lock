@@ -59,6 +59,7 @@
         "zod": "^4.6.7",
       },
       "devDependencies": {
+        "@anomaly/tear": "0.3.0",
         "bun-types": "^1.4.5",
         "drizzle-kit": "^0.31.11",
         "typescript": "^6.0.3",
@@ -135,6 +136,20 @@
   },
   "packages": {
     "@agentclientprotocol/sdk": ["@agentclientprotocol/sdk@1.5.1", "", { "peerDependencies": { "zod": "^3.25.0 || ^4.0.0" } }, "sha512-nSUIrC1fOR9+ppKfx9KdwjBBND2sAPzFHo4yVQrGbXZHnayUYpwL8CDVR5LSxbapY/oKMOzNP0wvwfyx3PS2KA=="],
+
+    "@anomaly/tear": ["@anomaly/tear@0.3.0", "", { "optionalDependencies": { "@anomaly/tear-cli-darwin-arm64": "0.3.0", "@anomaly/tear-cli-darwin-x64": "0.3.0", "@anomaly/tear-cli-linux-arm64": "0.3.0", "@anomaly/tear-cli-linux-x64": "0.3.0", "@anomaly/tear-cli-win32-arm64": "0.3.0", "@anomaly/tear-cli-win32-x64": "0.3.0" }, "peerDependencies": { "@jest/globals": ">=29.0.0", "effect": "^4.0.0", "jest": ">=29.0.0", "jest-environment-node": ">=29.0.0", "jest-runner": ">=29.0.0", "typescript": ">=5.0.0", "vitest": ">=1.0.0" }, "optionalPeers": ["@jest/globals", "effect", "jest", "jest-environment-node", "jest-runner", "typescript", "vitest"], "bin": { "tear": "bin/tear.mjs" } }, "sha512-yqQzf/uuQ4JKgnU/M2a3+4Wa7IUlueaO+mES8IXvg9Dxxb6VhgImEoODmkyCmDwyk0V0tmWg20TAimGz0qIeQg=="],
+
+    "@anomaly/tear-cli-darwin-arm64": ["@anomaly/tear-cli-darwin-arm64@0.3.0", "", { "os": "darwin", "cpu": "arm64" }, "sha512-feIaSqSA+0r/Azwbf4wMBbj7TtA5TE/jLebJLpiwyr9eARbHMiMEZOfQXuQ/LjNDGKVbtmr09NFMRfbEHrwCpw=="],
+
+    "@anomaly/tear-cli-darwin-x64": ["@anomaly/tear-cli-darwin-x64@0.3.0", "", { "os": "darwin", "cpu": "x64" }, "sha512-XPVhTfxao+ZL5NyyNUalH2qPX3d3f//WKFcUJAtCC3RF01fIslv/irvaCLoisppixhSH2wV/Oc5LXMt98+hXhw=="],
+
+    "@anomaly/tear-cli-linux-arm64": ["@anomaly/tear-cli-linux-arm64@0.3.0", "", { "os": "linux", "cpu": "arm64", "libc": "glibc" }, "sha512-fWSvL8/yLmARP9LdT9+FgzKz4Rk28X54uOpAPp/X97SQYGnm6d9FqHmXH//oq+yymT/DuwuEO6h19SpGD5xy2A=="],
+
+    "@anomaly/tear-cli-linux-x64": ["@anomaly/tear-cli-linux-x64@0.3.0", "", { "os": "linux", "cpu": "x64", "libc": "glibc" }, "sha512-9miG+yqRiNztWOBYnpUypsxHx7AOZlufhrlys7clrhCbKrkeRt5bMz+VYQd0xkeT9mhLgqy2+zqGkUnl+u6OXw=="],
+
+    "@anomaly/tear-cli-win32-arm64": ["@anomaly/tear-cli-win32-arm64@0.3.0", "", { "os": "win32", "cpu": "arm64" }, "sha512-e9bbW1XxtfsUcv4Uk3gPMfYM4o/TLmHXe/AOjUcd1AoOfaZ7D06d8ZyIBHptdOO9l9Yh3JO6wK8pZU9Hd7fXPw=="],
+
+    "@anomaly/tear-cli-win32-x64": ["@anomaly/tear-cli-win32-x64@0.3.0", "", { "os": "win32", "cpu": "x64" }, "sha512-snCyQKtQmW2IoI6M52TAxXwbgB6UXiK5sApBr/gRPX30XrPelgyB/E4Eh+NXWSlhamRIVqtwxUP8Ya3c6gLlZw=="],
 
     "@biomejs/biome": ["@biomejs/biome@2.6.9", "", { "optionalDependencies": { "@biomejs/cli-android-arm64": "2.6.9", "@biomejs/cli-android-x64": "2.6.9", "@biomejs/cli-darwin-arm64": "2.6.9", "@biomejs/cli-darwin-x64": "2.6.9", "@biomejs/cli-linux-arm64": "2.6.9", "@biomejs/cli-linux-arm64-musl": "2.6.9", "@biomejs/cli-linux-x64": "2.6.9", "@biomejs/cli-linux-x64-musl": "2.6.9", "@biomejs/cli-win32-arm64": "2.6.9", "@biomejs/cli-win32-x64": "2.6.9" }, "bin": { "biome": "bin/biome" } }, "sha512-RelCBDzTXu4DBU8c35P4iMrDO80SUjW0OgjDA7CT1z3UcCU5IclWTZ2XnMelI4frQL//xg2K2BQxAhcOKxdPQA=="],
 
@@ -1277,6 +1292,8 @@
     "@esbuild-kit/core-utils/esbuild/@esbuild/win32-ia32": ["@esbuild/win32-ia32@0.18.20", "", { "os": "win32", "cpu": "ia32" }, "sha512-Wv7QBi3ID/rROT08SABTS7eV4hX26sVduqDOTe1MvGMjNd3EjOz4b7zeexIR62GTIEKrfJXKL9LFxTYgkyeu7g=="],
 
     "@esbuild-kit/core-utils/esbuild/@esbuild/win32-x64": ["@esbuild/win32-x64@0.18.20", "", { "os": "win32", "cpu": "x64" }, "sha512-kTdfRcSiDfQca/y9QIkng02avJ+NCaQvrMejlsB3RRv5sE9rRoeBPISaZpKxHELzRxZyLvNts1P27W3wV+8geQ=="],
+
+    "@opentelemetry/sdk-trace-base/@opentelemetry/sdk-trace/@opentelemetry/resources": ["@opentelemetry/resources@2.11.0", "", { "dependencies": { "@opentelemetry/core": "2.11.0", "@opentelemetry/semantic-conventions": "^1.29.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.3.0 <1.10.0" } }, "sha512-Ie7+8q8MDF4FAEQCKVMTx3ReUvxiIAgIiiW3c9JdmP8+HMcDy20puT+AHjexnExgnbvBxjQ9fjkFDWrikJ2jQA=="],
 
     "@rolldown/binding-wasm32-wasi/@emnapi/core/@emnapi/wasi-threads": ["@emnapi/wasi-threads@2.2.0", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-JP7OYH38Q7+pyTAe14raZHLQIK7BDKbdwji+Xi3pcd/6QkJYQH3SX4wu6EplGrGJWRepoNzedfm0G3B9Z4e9Rw=="],
 

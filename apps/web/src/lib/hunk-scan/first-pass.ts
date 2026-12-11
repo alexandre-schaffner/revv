@@ -50,6 +50,9 @@ export function overlappingIssueIds(
   entry: HunkScanRow,
   issues: readonly WalkthroughIssue[],
 ): string[] {
+  // A deletion has no new-side lines: an issue spanning the line it sits at
+  // is about the code around it, not about this hunk.
+  if (entry.newLines === 0) return [];
   const hunkEnd = entry.newStart + entry.newLines;
   return issues
     .filter((issue) => {

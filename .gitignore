@@ -23,6 +23,9 @@ github-ledger.*.jsonl*
 
 .turbo/
 
+# tear property-test failure replays (bun test writes them beside the package)
+.tear-failures/
+
 *.log
 
 .DS_Store

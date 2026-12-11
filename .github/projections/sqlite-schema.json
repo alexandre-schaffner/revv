@@ -1,0 +1,15 @@
+{
+  "id": "sqlite-schema",
+  "title": "SQLite schema (Drizzle)",
+  "description": "The server database as drizzle-kit records it in the newest migration snapshot: tables, columns, indexes, keys and foreign keys.",
+  "extractor": {
+    "command": ["bun", ".github/projections/sqlite-schema/extract.mjs"],
+    "sources": [".github/projections/sqlite-schema/extract.mjs"],
+    "access": "files"
+  },
+  "renderer": "database",
+  "execution": {
+    "scope": ["apps/server/src/db/migrations/meta"],
+    "determinism": "pure"
+  }
+}

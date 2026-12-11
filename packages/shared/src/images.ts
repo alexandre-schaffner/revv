@@ -67,12 +67,16 @@ export function parseRepoImageUrl(url: string, host: string): RepoImageRef | nul
   const isFile = kind === "raw" || (kind === "blob" && (raw === "true" || raw === "1"));
   if (!isFile) return null;
   let path: string;
+  let decodedRef: string;
   try {
     path = rest.map(decodeURIComponent).join("/");
+    // A malformed escape in the ref (`%E0`) is a URL we can't read, not a crash.
+    decodedRef = decodeURIComponent(ref);
   } catch {
     return null;
   }
   if (path.split("/").some((part) => part === "" || part === "." || part === "..")) return null;
+  if (decodedRef === "." || decodedRef === "..") return null;
   if (!isImagePath(path)) return null;
-  return { owner, repo, ref: decodeURIComponent(ref), path };
+  return { owner, repo, ref: decodedRef, path };
 }

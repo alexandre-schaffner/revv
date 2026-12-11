@@ -1,0 +1,18 @@
+{
+  "id": "realtime-events",
+  "title": "Realtime events (SSE)",
+  "description": "Every envelope on GET /api/events: the server modules that send it, its contract (signal, full-state, delta) and catch-up after a reconnect, and the web stores the dispatch hands it to.",
+  "extractor": {
+    "command": ["bun", ".github/projections/realtime-events/extract.mjs"],
+    "sources": [".github/projections/realtime-events/extract.mjs"]
+  },
+  "renderer": "graph",
+  "execution": {
+    "scope": [
+      "packages/shared/src/events.ts",
+      "packages/shared/src/walkthrough.ts",
+      "apps/server/src",
+      "apps/web/src/lib/stores/events.svelte.ts"
+    ]
+  }
+}

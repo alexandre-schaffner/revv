@@ -150,6 +150,24 @@ describe("rate_axis", () => {
     expect(verdicts.every((r) => r.v === "pass")).toBe(true);
   });
 
+  it("refuses a blank rationale, so Phase D never holds an unrated axis", async () => {
+    // Found by tear (pipeline.tear.ts): a blank re-rate after Phase D left the
+    // row at D with the axis unrated.
+    const db = seed();
+    const ctx = ctxFor(db);
+    for (const axis of RATING_AXES) await rateAxisHandler(ctx, rating({ axis }));
+    expect(phaseOf(db)).toBe("D");
+    const res = await rateAxisHandler(ctx, rating({ axis: "tests", rationale: "   " }));
+    expect(res.isError).toBe(true);
+    expect(String(res.content?.[0]?.text)).toContain("non-empty rationale");
+    const row = db
+      .select()
+      .from(walkthroughRatings)
+      .where(eq(walkthroughRatings.axis, "tests"))
+      .get();
+    expect(row?.rationale).toBe("Read the changed paths and their callers.");
+  });
+
   it("refuses a row that is no longer generating, and writes nothing", async () => {
     const db = seed();
     db.update(walkthroughs).set({ status: "superseded" }).where(eq(walkthroughs.id, WT)).run();
