@@ -152,9 +152,10 @@ export const ACP_AGENTS = [
     capabilities: {
       defaultModel: "claude-sonnet-5-5",
       suggestionsModel: "claude-haiku-4-5-20251001",
-      // Verified against https://code.claude.com/docs/en/model-config (2026-10-13).
-      // Keep Sonnet 5 and Haiku 4.5 selectable for existing installations.
+      // Verified against https://code.claude.com/docs/en/model-config (2026-12-12).
+      // Keep Fable 5.1, Sonnet 5 and Haiku 4.5 selectable for existing installations.
       models: [
+        { label: "Claude Fable 5.2", value: "claude-fable-5-2" },
         { label: "Claude Fable 5.1", value: "claude-fable-5-1" },
         { label: "Claude Opus 5.5", value: "claude-opus-5-5", reviewDepth: "deep" },
         { label: "Claude Sonnet 5.5", value: "claude-sonnet-5-5", reviewDepth: "standard" },
@@ -224,18 +225,22 @@ export const ACP_AGENTS = [
       loginArgs: ["login"],
     },
     capabilities: {
-      defaultModel: "gpt-6.1-sol",
+      defaultModel: "gpt-6.2-sol",
       suggestionsModel: "gpt-6-luna",
       // This maintained adapter embeds a current Codex App Server, so the
-      // selector can expose the current GPT-6 family. GPT-6.1 Sol is Codex's
-      // recommended default; GPT-6 Sol has left the docs but stays listed for
-      // existing installations. Do not replace it with the deprecated `@zed-industries/codex-acp`: that
+      // selector can expose the current GPT-6 family. GPT-6.2 Sol is Codex's
+      // recommendation for everyday work; GPT-6 Sol has left the docs but stays
+      // listed for existing installations. Do not replace it with the deprecated `@zed-industries/codex-acp`: that
       // adapter embeds an older Codex core which rejects current models.
       models: [
-        // https://learn.chatgpt.com/docs/models (2026-10-13).
+        // https://learn.chatgpt.com/docs/models (2026-12-12).
+        { label: "GPT-6.3 Astra", value: "gpt-6.3-astra" },
+        { label: "GPT-6.2 Astra", value: "gpt-6.2-astra" },
         { label: "GPT-6 Astra", value: "gpt-6-astra" },
+        { label: "GPT-6.2 Sol", value: "gpt-6.2-sol" },
         { label: "GPT-6.1 Sol", value: "gpt-6.1-sol" },
         { label: "GPT-6 Sol", value: "gpt-6-sol" },
+        { label: "GPT-6.1 Terra", value: "gpt-6.1-terra" },
         {
           label: "GPT-6 Luna",
           value: "gpt-6-luna",
