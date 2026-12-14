@@ -83,10 +83,7 @@ describe("applyJudgment", () => {
   // The web replaces its copy of an issue with the event's, so a payload
   // without the resolution would reopen a resolved concern on screen.
   it("broadcasts the whole committed issue, resolution included", () => {
-    const db = createDb(":memory:");
-    (db as unknown as { session: { client: { run: (sql: string) => void } } }).session.client.run(
-      "PRAGMA foreign_keys = OFF",
-    );
+    const db = seed();
     const candidate = {
       severity: "warning" as const,
       title: "Retry failures",
@@ -97,9 +94,9 @@ describe("applyJudgment", () => {
     };
     db.insert(walkthroughIssues)
       .values({
-        id: "i1",
-        walkthroughId: "wt",
-        order: 0,
+        id: "i9",
+        walkthroughId: WT,
+        order: 2,
         ...candidate,
         blockIds: JSON.stringify(["b1"]),
         createdAt: "2026-01-01T00:00:00Z",
@@ -114,8 +111,8 @@ describe("applyJudgment", () => {
     const events: WalkthroughStreamEvent[] = [];
     applyJudgment(
       db,
-      "wt",
-      "i1",
+      WT,
+      "i9",
       candidate,
       { score: 0.9, lowSignal: false, discard: false, severity: "critical" },
       { emit: (event) => events.push(event), broadcastThread: () => {}, markRetracted: () => {} },
@@ -125,7 +122,7 @@ describe("applyJudgment", () => {
     const [event] = events;
     if (event?.type !== "issue") throw new Error("expected an issue event");
     expect(event.data).toMatchObject({
-      id: "i1",
+      id: "i9",
       severity: "critical",
       advisoryScore: 0.9,
       blockIds: ["b1"],
@@ -135,4 +132,52 @@ describe("applyJudgment", () => {
       resolvedBy: "codex",
     });
   });
+
+  // Found by tear (pipeline.tear.ts): a Stop or a supersede doesn't wait for
+  // the judgments in flight, and one landing after it rewrote the stopped row.
+  for (const status of ["superseded", "error", "complete"] as const) {
+    it(`leaves the concerns of a ${status} row as they are`, () => {
+      const db = seed();
+      db.update(walkthroughs).set({ status }).run();
+      const candidate = {
+        severity: "warning" as const,
+        title: "Requests are not retried",
+        description: "Requests are not retried.",
+        filePath: null,
+        startLine: null,
+        endLine: null,
+      };
+      const events: WalkthroughStreamEvent[] = [];
+      const retracted: string[] = [];
+      const sink = {
+        emit: (event: WalkthroughStreamEvent) => events.push(event),
+        broadcastThread: () => {},
+        markRetracted: (id: string) => retracted.push(id),
+      };
+      applyJudgment(
+        db,
+        WT,
+        "i1",
+        candidate,
+        { score: 0.01, lowSignal: true, discard: true, severity: null },
+        sink,
+      );
+      applyJudgment(
+        db,
+        WT,
+        "i2",
+        { ...candidate, title: "Timeouts are too short", description: "Timeouts are too short." },
+        { score: 0.9, lowSignal: false, discard: false, severity: "critical" },
+        sink,
+      );
+
+      const rows = db.select().from(walkthroughIssues).all();
+      expect(rows.map((r) => [r.id, r.severity, r.advisoryScore])).toEqual([
+        ["i1", "warning", null],
+        ["i2", "warning", null],
+      ]);
+      expect(events).toEqual([]);
+      expect(retracted).toEqual([]);
+    });
+  }
 });

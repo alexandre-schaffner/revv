@@ -201,6 +201,13 @@ describe("overlappingIssueIds", () => {
     ]);
     expect(ids).toEqual(["inside", "straddles"]);
   });
+
+  it("never confirms a pure deletion, even with an issue spanning its line", () => {
+    const deletion = row({ oldLines: 3, newStart: 10, newLines: 0 });
+    expect(
+      overlappingIssueIds(deletion, [issue({ id: "spans", startLine: 5, endLine: 20 })]),
+    ).toEqual([]);
+  });
 });
 
 describe("rowMatchesHunk", () => {

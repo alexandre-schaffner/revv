@@ -58,6 +58,10 @@ export function splitForFluidStream(text: string, targetLen: number): string[] {
       }
     }
     if (!foundBoundary) end = stop;
+    // Each chunk goes out as its own delta: never end one on half of a
+    // surrogate pair (an emoji), which renders as U+FFFD until the rest lands.
+    const last = text.charCodeAt(end - 1);
+    if (last >= 0xd800 && last <= 0xdbff && end < text.length) end += 1;
     out.push(text.slice(i, end));
     i = end;
   }

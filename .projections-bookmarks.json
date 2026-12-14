@@ -1,0 +1,118 @@
+{
+  "format": "projections.bookmarks",
+  "version": 0,
+  "bookmarks": [
+    {
+      "id": "github-actions-jobs-ci-pr-273",
+      "title": "#273 ci: isolate release signing and repair build caches (#273)",
+      "projectionId": "github-actions-jobs-ci",
+      "before": "4ac3e73c578cc6ebde4750ddeab63e50706beddb",
+      "after": "44072b75c4151e5823882e40bb858ad3dca5ed9a"
+    },
+    {
+      "id": "github-actions-jobs-ci-pr-294",
+      "title": "#294 feat: install Revv through Nix (flake, Home Manager module, dev shell) (#294)",
+      "projectionId": "github-actions-jobs-ci",
+      "before": "0e37e814dc55dc6eb51c291fe6066576cb0d4479",
+      "after": "d5f5e33068fbf22c877ccde197701b3f0f6d42ab"
+    },
+    {
+      "id": "github-actions-jobs-ci-pr-285",
+      "title": "#285 fix: integrate desktop lifecycle and dependency updates",
+      "projectionId": "github-actions-jobs-ci",
+      "before": "808fe32cea9ba2c6aa056da8e93cf5f0a8e7aa11",
+      "after": "10fa8cee15c924d3b5fe00e3539d75dfa1a8ffc7"
+    },
+    {
+      "id": "workspace-dependencies-pr-266",
+      "title": "#266 feat(web): refine PR conversation layout, edit descriptions inline, adopt Geist type system (#266)",
+      "projectionId": "workspace-dependencies",
+      "before": "eeed8ec17fea351c24e8fef65d07a15954e2ef1a",
+      "after": "7d04927590cf6f27fc6325283efcb5e83dff6f41"
+    },
+    {
+      "id": "workspace-dependencies-pr-251",
+      "title": "#251 feat(observability): add local Grafana telemetry and CPU profiles (#251)",
+      "projectionId": "workspace-dependencies",
+      "before": "b658de11acaa01a599c253cf5d863a30421d9e33",
+      "after": "53fb37d5c4d9f0a0c2f557b7b918b7888857bbd4"
+    },
+    {
+      "id": "workspace-dependencies-pr-310",
+      "title": "#310 fix: Bump @google-cloud/storage from 8.2.0 to 8.4.0 (#310)",
+      "projectionId": "workspace-dependencies",
+      "before": "7593e73d27c33752b1b367483b0bd18d2d572b07",
+      "after": "ec2187e0d633a5bc729adc6f672812da20916463"
+    },
+    {
+      "id": "realtime-events-pr-261",
+      "title": "#261 feat: review GitHub PR stacks layer by layer (#261)",
+      "projectionId": "realtime-events",
+      "before": "8ee7630c67f4c1b57905d95cfa1876672121fa91",
+      "after": "96be8a570de0e75997f1dc58d7e0541fce29530e"
+    },
+    {
+      "id": "realtime-events-pr-316",
+      "title": "#316 feat(recaps): add topic-based recaps across teams and repositories (#316)",
+      "projectionId": "realtime-events",
+      "before": "563181565872f440fcf05050f4963ea426933698",
+      "after": "d2e55aa65b4b126299e8cae0cfc4487a06e11385"
+    },
+    {
+      "id": "realtime-events-pr-263",
+      "title": "#263 feat: show base-branch conflicts in the Conversation tab and resolve them with the agent (#263)",
+      "projectionId": "realtime-events",
+      "before": "892a699297636c889bd6535aa4a93d1dbe426ac7",
+      "after": "762aec528f696310219f4c32877e336aab945a15"
+    },
+    {
+      "id": "sqlite-schema-pr-316",
+      "title": "#316 feat(recaps): add topic-based recaps across teams and repositories (#316)",
+      "projectionId": "sqlite-schema",
+      "before": "563181565872f440fcf05050f4963ea426933698",
+      "after": "d2e55aa65b4b126299e8cae0cfc4487a06e11385"
+    },
+    {
+      "id": "sqlite-schema-pr-261",
+      "title": "#261 feat: review GitHub PR stacks layer by layer (#261)",
+      "projectionId": "sqlite-schema",
+      "before": "8ee7630c67f4c1b57905d95cfa1876672121fa91",
+      "after": "96be8a570de0e75997f1dc58d7e0541fce29530e"
+    },
+    {
+      "id": "sqlite-schema-pr-263",
+      "title": "#263 feat: show base-branch conflicts in the Conversation tab and resolve them with the agent (#263)",
+      "projectionId": "sqlite-schema",
+      "before": "892a699297636c889bd6535aa4a93d1dbe426ac7",
+      "after": "762aec528f696310219f4c32877e336aab945a15"
+    },
+    {
+      "id": "api-routes-pr-262",
+      "title": "#262 feat: merge and rebase GitHub PR stacks (#262)",
+      "projectionId": "api-routes",
+      "before": "0988ea014cf48baed24eafbdc81f98a6061ad994",
+      "after": "892a699297636c889bd6535aa4a93d1dbe426ac7"
+    },
+    {
+      "id": "api-routes-pr-316",
+      "title": "#316 feat(recaps): add topic-based recaps across teams and repositories (#316)",
+      "projectionId": "api-routes",
+      "before": "563181565872f440fcf05050f4963ea426933698",
+      "after": "d2e55aa65b4b126299e8cae0cfc4487a06e11385"
+    },
+    {
+      "id": "effect-services-pr-261",
+      "title": "#261 feat: review GitHub PR stacks layer by layer (#261)",
+      "projectionId": "effect-services",
+      "before": "8ee7630c67f4c1b57905d95cfa1876672121fa91",
+      "after": "96be8a570de0e75997f1dc58d7e0541fce29530e"
+    },
+    {
+      "id": "effect-services-pr-263",
+      "title": "#263 feat: show base-branch conflicts in the Conversation tab and resolve them with the agent (#263)",
+      "projectionId": "effect-services",
+      "before": "892a699297636c889bd6535aa4a93d1dbe426ac7",
+      "after": "762aec528f696310219f4c32877e336aab945a15"
+    }
+  ]
+}

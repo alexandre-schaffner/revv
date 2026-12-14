@@ -1,0 +1,13 @@
+{
+  "id": "agent-tool-surfaces",
+  "title": "Agent MCP tool surfaces",
+  "description": "Each MCP surface agents reach (walkthrough, chat, external agents, recap, stack brief), the tools it exposes and where each is declared, and the pipeline phase each write tool belongs to.",
+  "extractor": {
+    "command": ["bun", ".github/projections/agent-tool-surfaces/extract.mjs"],
+    "sources": [".github/projections/agent-tool-surfaces/extract.mjs"]
+  },
+  "renderer": "graph",
+  "execution": {
+    "scope": ["apps/server/src/ai/providers"]
+  }
+}
