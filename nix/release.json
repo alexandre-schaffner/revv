@@ -1,10 +1,10 @@
 {
-  "tag": "v0.35.0",
-  "version": "0.35.0",
+  "tag": "v0.37.0",
+  "version": "0.37.0",
   "assets": {
     "aarch64-darwin": {
-      "url": "https://github.com/alexandre-schaffner/revv/releases/download/v0.35.0/Revv_aarch64.app.tar.gz",
-      "hash": "sha256-H8uLwrxs5E36WqhSOQxGFmer2vlvnlEZoctvfXgVvVo="
+      "url": "https://github.com/alexandre-schaffner/revv/releases/download/v0.37.0/Revv_aarch64.app.tar.gz",
+      "hash": "sha256-bsFr7mKTiQee0m1LwP+71CpCXcjOp9ZNd8n9M5B7H6I="
     }
   }
 }
