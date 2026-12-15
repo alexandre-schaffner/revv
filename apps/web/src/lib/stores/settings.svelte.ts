@@ -228,6 +228,15 @@ export async function fetchAgentStatus(
   }
 }
 
+/**
+ * `agents:status-changed`: an install or sign-in finished, or an agent CLI's
+ * credential file moved (a sign-in from a terminal). Also the foreground
+ * re-read. Only a window that has shown agent status re-reads it.
+ */
+export function onAgentsStatusChanged(): void {
+  if (agentStatus !== null) void fetchAgentStatus();
+}
+
 // One real turn through the review path, run by the server
 // (`ai/providers/agent-check.ts`). Explicit and user-triggered: it starts the agent and
 // spends a few tokens, so opening Settings must never run it.

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import { ACP_AGENT_IDS } from "@revv/shared";
-import { agentAdapter, agentLoginCommand } from ".";
+import { agentAdapter } from ".";
 import { claudeProcessEnv } from "./claude-code";
-import { resolveDesktopCodexBin } from "./codex";
+import { desktopCodexCandidates, resolveDesktopCodexBin } from "./codex";
 
 describe("model and effort routing", () => {
   it("passes Codex's model and reasoning effort through CODEX_CONFIG", () => {
@@ -156,13 +156,13 @@ describe("ACP auth method", () => {
   });
 });
 
-describe("login command", () => {
-  it("uses Claude's subscription login path", () => {
-    expect(agentLoginCommand("claude-code")?.slice(1)).toEqual(["auth", "login", "--claudeai"]);
+describe("sign-in", () => {
+  it("offers Codex both the browser and a device code, browser first", () => {
+    expect(agentAdapter("codex").login?.methods).toEqual(["browser", "device-code"]);
   });
 
   it("is absent for an agent with nothing to sign in to", () => {
-    expect(agentLoginCommand("opencode")).toBeNull();
+    expect(agentAdapter("opencode").login).toBeNull();
   });
 });
 
@@ -171,6 +171,15 @@ describe("resolveDesktopCodexBin", () => {
     const first = "/Applications/ChatGPT.app/Contents/Resources/codex";
     const second = "/Users/alex/Applications/ChatGPT.app/Contents/Resources/codex";
     expect(resolveDesktopCodexBin([first, second], (path) => path === second)).toBe(second);
+  });
+
+  it("looks in ChatGPT.app's current codex-cli layout before the old one", () => {
+    const candidates = desktopCodexCandidates("/Users/dev");
+    expect(candidates[0]).toBe("/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex");
+    expect(candidates).toContain("/Applications/ChatGPT.app/Contents/Resources/codex");
+    expect(candidates).toContain(
+      "/Users/dev/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex",
+    );
   });
 
   it("does not return a desktop bundle path that is not executable", () => {

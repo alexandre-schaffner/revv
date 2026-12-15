@@ -17,7 +17,10 @@ export function agentReadiness(status: AgentStatus | null | undefined): AgentRea
     return { ready: false, needs: "install", tone: "muted", label: "Not installed" };
   }
   if (!status.authed) {
-    return { ready: false, needs: "sign-in", tone: "warning", label: "Needs sign-in" };
+    // Signing in runs the vendor CLI: without it, installing comes first.
+    return status.signIn === "needs-cli"
+      ? { ready: false, needs: "install", tone: "muted", label: "Not installed" }
+      : { ready: false, needs: "sign-in", tone: "warning", label: "Needs sign-in" };
   }
   return status.verified
     ? { ready: true, needs: null, tone: "success", label: "Connected" }

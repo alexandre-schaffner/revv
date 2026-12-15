@@ -13,6 +13,7 @@ export const settingsStub = () => ({
   getSettings: () => DEFAULT_USER_SETTINGS,
   getGithubHost: () => DEFAULT_USER_SETTINGS.githubHost,
   isSettingsLoaded: () => false,
+  onAgentsStatusChanged: (): void => {},
 });
 
 /** `prs.svelte`: each test overrides the names it drives. */

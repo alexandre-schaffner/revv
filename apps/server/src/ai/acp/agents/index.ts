@@ -8,14 +8,13 @@ import {
   type AcpAgentId,
   type AgentStatus,
   type AgentStatusReport,
-  getAcpAgent,
 } from "@revv/shared";
 import { hostEnv, invalidateUserPath } from "../host";
 import { claudeCodeAdapter, forgetClaudeAuthProbe } from "./claude-code";
 import { codexAdapter } from "./codex";
 import { cursorAdapter } from "./cursor";
 import { opencodeAdapter } from "./opencode";
-import type { AgentAdapter, AgentModelOption, AgentProcessPurpose } from "./types";
+import type { AgentAdapter, AgentAuthStatus, AgentModelOption, AgentProcessPurpose } from "./types";
 
 const AGENT_ADAPTERS: Record<AcpAgentId, AgentAdapter> = {
   "claude-code": claudeCodeAdapter,
@@ -52,33 +51,73 @@ export async function detectAgentAuth(id: AcpAgentId): Promise<boolean> {
   return (await agentAdapter(id).authStatus()).authed;
 }
 
-/** The interactive login argv with its binary resolved, or `null` when the agent needs none. */
-export function agentLoginCommand(id: AcpAgentId): readonly string[] | null {
-  const { cli } = getAcpAgent(id);
-  if (!cli.loginArgs) return null;
-  return [agentAdapter(id).resolveBin() ?? cli.bin, ...cli.loginArgs];
-}
-
 export function listAgentModels(id: AcpAgentId): Promise<AgentModelOption[]> {
   return agentAdapter(id).listModels();
 }
+
+/**
+ * How long a status read is reused. Every probe spawns the vendor CLI, and
+ * the pickers read status often (each pane, each focus); a sign-in, an
+ * install, a credential file changing or an explicit re-check drops it.
+ */
+const STATUS_TTL_MS = 60_000;
+
+const statusCache = new Map<
+  AcpAgentId,
+  { readonly value: Promise<AgentAuthStatus>; readonly expiresAt: number }
+>();
 
 /** Drop cached PATH and auth probes, after an install or a login changed them. */
 export function invalidateAgentProbes(): void {
   invalidateUserPath();
   forgetClaudeAuthProbe();
+  statusCache.clear();
+}
+
+/** The agent's auth status, shared by concurrent readers and reused for `STATUS_TTL_MS`. */
+function cachedAuthStatus(id: AcpAgentId): Promise<AgentAuthStatus> {
+  const cached = statusCache.get(id);
+  if (cached && Date.now() < cached.expiresAt) return cached.value;
+  const value = agentAdapter(id).authStatus();
+  statusCache.set(id, { value, expiresAt: Date.now() + STATUS_TTL_MS });
+  // A probe that throws isn't cached: the next read asks again.
+  value.catch(() => statusCache.delete(id));
+  return value;
+}
+
+/**
+ * The agent's own CLI says nobody is signed in. A failed or missing check is
+ * not "signed out": Revv then lets the agent try, as before.
+ */
+export async function agentSignedOut(id: AcpAgentId): Promise<boolean> {
+  try {
+    return (await cachedAuthStatus(id)).signedOut === true;
+  } catch {
+    return false;
+  }
+}
+
+/** Every file an agent CLI writes on sign-in or sign-out, for the credential watch. */
+export function agentCredentialFiles(): string[] {
+  return ACP_AGENT_IDS.flatMap((id) => [...agentAdapter(id).credentialFiles()]);
 }
 
 export async function detectAgentStatus(): Promise<AgentStatusReport> {
   const agents = Object.fromEntries(
     await Promise.all(
-      ACP_AGENT_IDS.map(async (id) => [
-        id,
-        {
-          installed: isAgentInstalled(id),
-          ...(await agentAdapter(id).authStatus()),
-        } satisfies AgentStatus,
-      ]),
+      ACP_AGENT_IDS.map(async (id) => {
+        const adapter = agentAdapter(id);
+        const cliPath = adapter.resolveBin();
+        return [
+          id,
+          {
+            installed: isAgentInstalled(id),
+            ...(await cachedAuthStatus(id)),
+            signIn: adapter.login === null ? "not-required" : cliPath ? "available" : "needs-cli",
+            cliPath,
+          } satisfies AgentStatus,
+        ];
+      }),
     ),
   ) as Record<AcpAgentId, AgentStatus>;
   return { agents };

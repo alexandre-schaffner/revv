@@ -29,6 +29,7 @@ import * as repoActivity from "./repo-activity.svelte";
 import * as repos from "./repos.svelte";
 import { refreshAllWaiting } from "./resource";
 import * as review from "./review.svelte";
+import * as settings from "./settings.svelte";
 import * as stackHeadlines from "./stack-headlines.svelte";
 import * as stackMerge from "./stack-merge.svelte";
 import * as stacks from "./stacks.svelte";
@@ -65,6 +66,7 @@ const CATCH_UP: Record<ServerEventMessage["type"], readonly CatchUp[] | NoCatchU
   "diff:cached": [refreshAllWaiting],
   "repo-activity:settled": [refreshAllWaiting],
   "prs:sync-started": "none: the next poll cycle's prs:sync-complete settles the spinner",
+  "agents:status-changed": [settings.onAgentsStatusChanged],
   "prs:sync-complete": "none: the next poll cycle's prs:sync-complete settles the spinner",
   "prs:sync-failed": "none: a toast; the failed sync's spinner settles with the next cycle",
   "prs:sync-summary": "none: toasts about changes the list re-read already shows",
@@ -104,6 +106,8 @@ const ON_FOREGROUND: ReadonlyArray<(streamOpen: boolean) => void> = [
   prs.rereadLists,
   repos.rereadRepos,
   recapFeed.onEventsReconnected,
+  // A sign-in finished in a terminal or the browser while Revv was behind.
+  settings.onAgentsStatusChanged,
 ];
 
 const DEAD_CONNECTION_THRESHOLD_MS = 4 * SSE_HEARTBEAT_INTERVAL_MS;
@@ -194,6 +198,9 @@ function dispatch(msg: ServerEventMessage): void {
       break;
     case "repos:clone-status":
       repos.onReposCloneStatus(msg.data);
+      break;
+    case "agents:status-changed":
+      settings.onAgentsStatusChanged();
       break;
     case "user:updated":
       auth.onUserUpdated(msg.data);

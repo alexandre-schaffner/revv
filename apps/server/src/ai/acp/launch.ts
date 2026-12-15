@@ -56,6 +56,23 @@ function resolvePackageRunner(
   return { command, args };
 }
 
+/** The supply-chain cooldown `bunfig.toml` applies to dependencies, in ms. */
+const RELEASE_COOLDOWN_MS = 3 * 24 * 60 * 60 * 1000;
+
+/**
+ * npm's `before` setting for a package-runner launch: the adapter is pinned
+ * (`ACP_AGENTS`), and this holds its transitive dependencies, which npm
+ * resolves at launch, to versions past the same 3-day cooldown.
+ */
+export function packageRunnerCooldownEnv(
+  command: string,
+  now: number = Date.now(),
+): Record<string, string> {
+  return command === "npx"
+    ? { npm_config_before: new Date(now - RELEASE_COOLDOWN_MS).toISOString() }
+    : {};
+}
+
 function isPackageRunner(command: string, args: readonly string[]): boolean {
   return command === "npx" || command === "bunx" || (command === "bun" && args[0] === "x");
 }
@@ -77,7 +94,7 @@ export function resolveAgentProcess(
   return {
     command: runner.command,
     args: runner.args,
-    env: { ...env, ...routing.env, PATH: path },
+    env: { ...env, ...packageRunnerCooldownEnv(runner.command), ...routing.env, PATH: path },
     ...(routing.sessionModel ? { sessionModel: routing.sessionModel } : {}),
     viaPackageRunner: isPackageRunner(runner.command, runner.args),
   };

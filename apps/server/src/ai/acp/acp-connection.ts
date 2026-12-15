@@ -32,7 +32,7 @@ import {
 import { type AcpAgentId, getAcpAgent } from "@revv/shared";
 import { debug, logError } from "../../logger";
 import type { AgentLaunch } from "./agent-launch";
-import { agentAdapter } from "./agents";
+import { agentAdapter, agentSignedOut } from "./agents";
 import { resolveAgentProcess } from "./launch";
 import { ensurePackageRunnerDir } from "./package-runner-dir";
 import {
@@ -271,6 +271,16 @@ async function spawnConnection(
   slot: symbol,
 ): Promise<ConnectionEntry> {
   const { agent } = launch;
+  // Refuse before spawning: an adapter told to `authenticate` without a
+  // working login opens a browser tab of its own, from a background review the
+  // user isn't watching. The refusal is ACP's `auth_required`, so every
+  // feature reports it as a sign-in to fix in Settings.
+  if (await agentSignedOut(agent)) {
+    throw RequestError.authRequired(
+      undefined,
+      `${getAcpAgent(agent).label} isn't signed in. Sign in from Settings → AI agent.`,
+    );
+  }
   const { command, args, env, sessionModel, viaPackageRunner } = resolveAgentProcess(agent, launch);
   const proc = Bun.spawn([command, ...args], {
     // A package runner must not run inside the reviewed repo: npm reads that

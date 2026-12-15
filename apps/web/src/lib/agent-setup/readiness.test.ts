@@ -9,6 +9,8 @@ const status = (patch: Partial<AgentStatus>): AgentStatus => ({
   authSource: "subscription",
   authLabel: "Signed in",
   authWarning: null,
+  signIn: "available",
+  cliPath: "/usr/local/bin/agent",
   ...patch,
 });
 
@@ -25,6 +27,13 @@ describe("agentReadiness", () => {
       tone: "warning",
     });
     expect(agentReadiness(status({}))).toMatchObject({ ready: true, tone: "success" });
+  });
+
+  it("asks for an install before a sign-in Revv can't run without the CLI", () => {
+    expect(agentReadiness(status({ authed: false, signIn: "needs-cli" }))).toMatchObject({
+      ready: false,
+      needs: "install",
+    });
   });
 
   it("calls an unverified login configured, not connected", () => {
