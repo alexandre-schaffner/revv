@@ -481,6 +481,35 @@ export async function merge(
   );
 }
 
+/** Untracked paths `.gitignore` doesn't hide, relative to the worktree root. */
+export async function untrackedPaths(cwd: string): Promise<string[]> {
+  const out = await runGit(cwd, ["ls-files", "--others", "--exclude-standard", "-z"], 15_000);
+  return out.split("\0").filter((path) => path.length > 0);
+}
+
+/** Stage every change to a tracked path, deletions included. */
+export async function stageTracked(cwd: string): Promise<GitAttempt> {
+  return gitAttempt(cwd, ["add", "--update"], 30_000);
+}
+
+export async function stagePaths(cwd: string, paths: readonly string[]): Promise<GitAttempt> {
+  return gitAttempt(cwd, ["add", "--", ...paths], 30_000);
+}
+
+export async function stagedPaths(cwd: string): Promise<string[]> {
+  return lines(await runGit(cwd, ["diff", "--cached", "--name-only"], 15_000));
+}
+
+/** Put the index back on HEAD; the working tree keeps every change. */
+export async function unstageAll(cwd: string): Promise<boolean> {
+  return gitSucceeds(cwd, ["reset", "-q"], 30_000);
+}
+
+/** Commit what is staged, on the agent branch the user pushes. */
+export async function commitStaged(cwd: string, message: string): Promise<GitAttempt> {
+  return gitAttempt(cwd, ["commit", "--quiet", "-m", message], 60_000, PUSHED_COMMITS);
+}
+
 export async function cherryPick(cwd: string, sha: string): Promise<GitAttempt> {
   return gitAttempt(cwd, ["cherry-pick", sha], 60_000, PUSHED_COMMITS);
 }
