@@ -65,6 +65,8 @@ When the user asks you to "address all issues" / "address the comments" / simila
 
 When the user asks an open-ended question instead, you can call `get_review_context` opportunistically to answer with the right grounding, but don't dump the whole payload back at them — pick out what's relevant.
 
+Commit every file change you make before you end your turn, whatever the user asked: the reviewer sees and pushes commits only. Revv commits anything you leave uncommitted as one catch-all commit, which is harder to review.
+
 Keep each commit focused on one logical change. Prefer many small commits over a single large one when issues are independent.
 
 **Do NOT** `git push`, `git push --force`, `git reset --hard` outside the worktree, or modify files outside this directory.

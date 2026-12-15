@@ -277,6 +277,8 @@ export async function pushProposed(
     return result;
   } catch (e) {
     toast.error(thrownMessage(e));
+    // A refused push may have committed the agent's leftover edits for review.
+    void refreshProposedChanges(prId);
     return null;
   } finally {
     setBusy(prId, "push", false);

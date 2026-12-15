@@ -20,10 +20,12 @@ import {
   cleanUntracked,
   commitChanges,
   commitExists,
+  commitStaged,
   forceBranch,
   gitDirs,
   isAncestor,
   isMergeInProgress,
+  isRebaseInProgress,
   isValidSha,
   proposedCommitCount,
   proposedCommitLog,
@@ -32,8 +34,13 @@ import {
   resetHard,
   resolveRef,
   showFile,
+  stagedPaths,
+  stagePaths,
+  stageTracked,
   unmergedPaths,
+  unstageAll,
   unstagedOutsideMerge,
+  untrackedPaths,
 } from "../git/ops";
 import type { AgentBranch } from "./agent-worktrees";
 
@@ -170,6 +177,77 @@ export async function healAbandonedMerge(branch: AgentBranch): Promise<boolean> 
   await abortMerge(worktreePath);
   await restoreAgentBranch(branch);
   return true;
+}
+
+export type LeftoverOutcome =
+  | { readonly kind: "clean" }
+  | { readonly kind: "committed"; readonly sha: string; readonly files: readonly string[] }
+  | { readonly kind: "skipped"; readonly reason: string };
+
+const LEFTOVER_FILES_LISTED = 20;
+
+function leftoverMessage(files: readonly string[]): string {
+  const listed = files.slice(0, LEFTOVER_FILES_LISTED).map((file) => `- ${file}`);
+  if (files.length > LEFTOVER_FILES_LISTED) {
+    listed.push(`- and ${files.length - LEFTOVER_FILES_LISTED} more`);
+  }
+  return [
+    "chore: commit the chat agent's uncommitted changes",
+    "",
+    "The agent ended its turn without committing these files. Revv committed",
+    "them so they show with the proposed commits and survive a PR head move.",
+    "",
+    ...listed,
+  ].join("\n");
+}
+
+/**
+ * Commit what the agent left uncommitted in its worktree, as one proposed
+ * commit on the agent branch. The agent is asked to commit its own work, but
+ * a turn that is stopped, times out, or simply forgets leaves edits that no
+ * surface shows, that block the push, and that the next PR head move resets
+ * away. A proposed commit is visible, pushable and droppable.
+ *
+ * Tracked changes always go in. An untracked file goes in only when
+ * `untrackedBefore` is given and didn't list it, so it appeared during the
+ * turn: the agent's new files, not whatever runtime artefacts sat there.
+ * Never runs over a merge or rebase in progress, or a HEAD a killed push left
+ * off the agent branch: those are recovered elsewhere.
+ */
+export async function commitLeftovers(
+  branch: AgentBranch,
+  untrackedBefore?: ReadonlySet<string>,
+): Promise<LeftoverOutcome> {
+  const { worktreePath, branchName } = branch;
+  if (!existsSync(worktreePath)) return { kind: "skipped", reason: "no worktree" };
+  if ((await attachedBranch(worktreePath)) !== `refs/heads/${branchName}`) {
+    return { kind: "skipped", reason: `HEAD is not on ${branchName}` };
+  }
+  if ((await isMergeInProgress(worktreePath)) || (await isRebaseInProgress(worktreePath))) {
+    return { kind: "skipped", reason: "a merge or rebase is in progress" };
+  }
+  const staged = await stageTracked(worktreePath);
+  if (!staged.ok) return { kind: "skipped", reason: staged.stderr || "git add failed" };
+  if (untrackedBefore) {
+    const added = (await untrackedPaths(worktreePath)).filter((p) => !untrackedBefore.has(p));
+    if (added.length > 0) {
+      const stagedNew = await stagePaths(worktreePath, added);
+      if (!stagedNew.ok) {
+        await unstageAll(worktreePath);
+        return { kind: "skipped", reason: stagedNew.stderr || "git add failed" };
+      }
+    }
+  }
+  const files = await stagedPaths(worktreePath);
+  if (files.length === 0) return { kind: "clean" };
+  const committed = await commitStaged(worktreePath, leftoverMessage(files));
+  if (!committed.ok) {
+    // A signer that refused, a missing identity: leave the edits as they were.
+    await unstageAll(worktreePath);
+    return { kind: "skipped", reason: committed.stderr || "git commit failed" };
+  }
+  const sha = await resolveRef(worktreePath, branchName);
+  return sha ? { kind: "committed", sha, files } : { kind: "skipped", reason: "commit not found" };
 }
 
 export async function moveAgentBranch(branch: AgentBranch, sha: string): Promise<boolean> {
