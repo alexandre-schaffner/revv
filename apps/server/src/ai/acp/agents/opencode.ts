@@ -64,6 +64,8 @@ export const opencodeAdapter: AgentAdapter = {
     authLabel: "No sign-in required",
     authWarning: null,
   }),
+  login: null,
+  credentialFiles: () => [],
   authMethod: (methods) => methods[0]?.id,
   listModels: async () => {
     const opencode = bin() ?? "opencode";

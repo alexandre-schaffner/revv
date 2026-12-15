@@ -3,9 +3,11 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { clampThinkingEffort, type ThinkingEffort } from "@revv/shared";
 import { serverEnv } from "../../../config";
-import { commandSucceeds, hostEnv, resolveCommandPath } from "../host";
+import { hostEnv, resolveCommandPath } from "../host";
+import { codexLogin } from "../login/codex";
+import { type CodexAccountProbe, readCodexAccount } from "./codex-app-server";
 import { staticModels } from "./static-models";
-import { type AgentAdapter, type AgentAuthStatus, NOT_SIGNED_IN } from "./types";
+import { type AgentAdapter, type AgentAuthStatus, NOT_SIGNED_IN, SIGNED_OUT } from "./types";
 
 const CODEX_REASONING_EFFORT: Partial<Record<ThinkingEffort, string>> = {
   ultra: "ultra",
@@ -16,18 +18,31 @@ const CODEX_REASONING_EFFORT: Partial<Record<ThinkingEffort, string>> = {
   low: "low",
 };
 
-const CODEX_DESKTOP_CLI_CANDIDATES = [
-  "/Applications/ChatGPT.app/Contents/Resources/codex",
-  join(homedir(), "Applications", "ChatGPT.app", "Contents", "Resources", "codex"),
+/**
+ * Where macOS desktop apps keep the Codex CLI they bundle, newest layout
+ * first: ChatGPT.app moved it from `Resources/codex` to
+ * `Resources/codex-cli/bin/codex`.
+ */
+const DESKTOP_APP_CLI_PATHS = [
+  join("Contents", "Resources", "codex-cli", "bin", "codex"),
+  join("Contents", "Resources", "codex"),
 ] as const;
 
+export function desktopCodexCandidates(home: string = homedir()): string[] {
+  const apps = ["ChatGPT.app", "Codex.app"];
+  const roots = ["/Applications", join(home, "Applications")];
+  return roots.flatMap((root) =>
+    apps.flatMap((app) => DESKTOP_APP_CLI_PATHS.map((path) => join(root, app, path))),
+  );
+}
+
 /**
- * The Codex CLI bundled with the macOS desktop app. It shares the app's
- * ChatGPT login, but the app cannot always create its PATH alias (when it
- * lacks permission to write the shell setup), so it is the last fallback.
+ * The Codex CLI bundled with a macOS desktop app. It shares the app's ChatGPT
+ * login, but the app cannot always create its PATH alias (when it lacks
+ * permission to write the shell setup), so it is the last fallback.
  */
 export function resolveDesktopCodexBin(
-  candidates: readonly string[] = CODEX_DESKTOP_CLI_CANDIDATES,
+  candidates: readonly string[] = desktopCodexCandidates(),
   isExecutable: (path: string) => boolean = (path) => {
     try {
       const stat = statSync(path);
@@ -49,66 +64,92 @@ function bin(): string | null {
   );
 }
 
-/** Codex's auth file, written by the CLI or the desktop app (`$CODEX_HOME`, else `~/.codex`). */
-function loggedIn(): boolean {
+/** Codex's home (`$CODEX_HOME`, else `~/.codex`), where the CLI and the desktop app keep `auth.json`. */
+function codexHome(): string {
   const fromEnv = process.env.CODEX_HOME?.trim();
-  const home = fromEnv && fromEnv.length > 0 ? fromEnv : join(homedir(), ".codex");
-  return existsSync(join(home, "auth.json"));
+  return fromEnv && fromEnv.length > 0 ? fromEnv : join(homedir(), ".codex");
 }
 
-async function authStatus(): Promise<AgentAuthStatus> {
-  const hasLogin = loggedIn();
-  const hasApiKey = !!process.env.OPENAI_API_KEY?.trim();
-  const verified = await commandSucceeds(bin() ?? "codex", ["login", "status"], hostEnv());
-  if (hasLogin && hasApiKey) {
-    return {
-      authed: true,
-      verified,
-      authSource: "local-credentials",
-      authLabel: verified ? "Codex login + OpenAI API key" : "Codex credentials configured",
-      authWarning:
-        "Both Codex login and OPENAI_API_KEY are present; provider precedence is owned by Codex.",
-    };
-  }
-  if (hasLogin) {
-    return verified
-      ? {
-          authed: true,
-          verified: true,
-          authSource: "local-credentials",
-          authLabel: "Codex login",
-          authWarning: null,
-        }
-      : {
-          authed: false,
-          verified: false,
-          authSource: "local-credentials",
-          authLabel: "Codex sign-in expired",
-          authWarning:
-            "Codex credential artifacts exist, but Codex login status does not confirm an active session. Sign in again with Codex.",
-        };
-  }
-  if (hasApiKey) {
-    return {
-      authed: true,
-      verified,
-      authSource: "api-key",
-      authLabel: verified ? "OpenAI API key verified" : "OpenAI API key configured",
-      authWarning: verified
-        ? null
-        : "Revv found OPENAI_API_KEY, but Codex login status did not verify it without starting a generation.",
-    };
-  }
-  if (verified) {
+function authFile(): string {
+  return join(codexHome(), "auth.json");
+}
+
+function hasAuthFile(): boolean {
+  return existsSync(authFile());
+}
+
+const titleCase = (value: string): string => value.charAt(0).toUpperCase() + value.slice(1);
+
+/** What the settings row says about the account Codex reported. */
+export function codexAccountLabel(probe: Extract<CodexAccountProbe, { kind: "account" }>): string {
+  if (probe.type === "apiKey") return "OpenAI API key";
+  if (probe.type !== "chatgpt") return `Codex sign-in (${probe.type})`;
+  const plan =
+    probe.planType && probe.planType !== "unknown" ? ` ${titleCase(probe.planType)}` : "";
+  return `ChatGPT${plan}${probe.email ? ` · ${probe.email}` : ""}`;
+}
+
+/**
+ * The status for a Codex account probe. Signed out only when Codex itself
+ * says so; a probe that failed leaves credentials on disk (or an API key)
+ * configured but unverified.
+ */
+export function codexAuthStatus(
+  probe: CodexAccountProbe | null,
+  found: { readonly authFile: boolean; readonly apiKey: boolean },
+): AgentAuthStatus {
+  if (probe?.kind === "account") {
     return {
       authed: true,
       verified: true,
-      authSource: "local-credentials",
-      authLabel: "Codex login",
+      authSource: probe.type === "apiKey" ? "api-key" : "subscription",
+      authLabel: codexAccountLabel(probe),
       authWarning: null,
     };
   }
-  return NOT_SIGNED_IN;
+  if (probe?.kind === "not-required") {
+    return {
+      authed: true,
+      verified: true,
+      authSource: "not-required",
+      authLabel: "No OpenAI sign-in required",
+      authWarning: null,
+    };
+  }
+  if (probe?.kind === "signed-out") {
+    if (found.apiKey) {
+      return {
+        authed: true,
+        verified: false,
+        authSource: "api-key",
+        authLabel: "OpenAI API key configured",
+        authWarning: null,
+      };
+    }
+    return found.authFile
+      ? { ...SIGNED_OUT, authSource: "local-credentials", authLabel: "Codex sign-in expired" }
+      : SIGNED_OUT;
+  }
+  if (!found.authFile && !found.apiKey) return NOT_SIGNED_IN;
+  return {
+    authed: true,
+    verified: false,
+    authSource: found.authFile ? "local-credentials" : "api-key",
+    authLabel: found.authFile ? "Codex credentials found" : "OpenAI API key configured",
+    authWarning:
+      probe === null
+        ? "Revv can't find the Codex CLI to confirm this sign-in. Reviews will still use it; install Codex to sign in again from Revv."
+        : `Codex didn't answer Revv's sign-in check (${probe.reason}). Reviews will still try these credentials.`,
+  };
+}
+
+async function authStatus(): Promise<AgentAuthStatus> {
+  const path = bin();
+  const probe = path ? await readCodexAccount(path, hostEnv()) : null;
+  return codexAuthStatus(probe, {
+    authFile: hasAuthFile(),
+    apiKey: !!process.env.OPENAI_API_KEY?.trim(),
+  });
 }
 
 export const codexAdapter: AgentAdapter = {
@@ -132,8 +173,10 @@ export const codexAdapter: AgentAdapter = {
   processEnv: (env) => env,
   resolveBin: bin,
   launchNeedsCli: false,
-  hasCredentialsWithoutCli: loggedIn,
+  hasCredentialsWithoutCli: hasAuthFile,
   authStatus,
+  login: codexLogin,
+  credentialFiles: () => [authFile()],
   // The adapter advertises API-key auth first, but a ChatGPT subscription
   // session is the right default when available: requesting `api-key` makes a
   // signed-in desktop Codex fail before it can inspect that session.

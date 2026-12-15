@@ -12,7 +12,7 @@ import {
   startAgentInstall,
   startAgentSignIn,
 } from "$lib/agent-setup/store.svelte";
-import AgentLoginTerminal from "$lib/components/agent-setup/AgentLoginTerminal.svelte";
+import AgentSignIn from "$lib/components/agent-setup/AgentSignIn.svelte";
 import { acpAgentIcon } from "$lib/components/icons/acpAgentIcon";
 import Dotmatrix from "$lib/components/ui/dotmatrix/Dotmatrix.svelte";
 import { gsapEnter } from "$lib/motion";
@@ -87,7 +87,7 @@ onMount(async () => {
   mode = "picker";
 });
 
-// Leaving the step abandons an install; unmounting the terminal kills a sign-in.
+// Leaving the step abandons an install; unmounting the sign-in stops it.
 onDestroy(resetAgentSetup);
 
 async function handleContinue(): Promise<void> {
@@ -176,7 +176,7 @@ function handleSkip(): void {
 		</fieldset>
 
 		{#if cta.kind === 'signing-in'}
-			<AgentLoginTerminal
+			<AgentSignIn
 				agent={cta.agent}
 				agentLabel={ACP_AGENTS.find((a) => a.id === cta.agent)?.label ?? cta.agent}
 				onDone={onLoginDone}

@@ -104,7 +104,12 @@ export interface AcpAgentDescriptor {
   readonly label: string;
   readonly description: string;
   readonly icon: AcpAgentIconKey;
-  /** argv[0] — `npx`/`bunx` to run an adapter on demand, or a binary on PATH. */
+  /**
+   * argv[0] — `npx`/`bunx` to run an adapter on demand, or a binary on PATH.
+   * An adapter fetched by a package runner is pinned to an exact version
+   * published at least 3 days earlier (the supply-chain cooldown bunfig.toml
+   * applies to dependencies); bump it deliberately, never to `latest`.
+   */
   readonly command: string;
   readonly args: readonly string[];
   readonly capabilities: AcpAgentCapabilities;
@@ -136,7 +141,7 @@ export const ACP_AGENTS = [
     description: "Anthropic's reasoning model.",
     icon: "anthropic",
     command: "npx",
-    args: ["-y", "@agentclientprotocol/claude-agent-acp"],
+    args: ["-y", "@agentclientprotocol/claude-agent-acp@0.117.1"],
     // Since 0.101.0 the adapter starts sessions in Auto mode, where Claude
     // Code's classifier approves tools instead of Revv: a model call per tool,
     // and the plan-mode guard in `acp-connection.ts` never runs.
@@ -217,7 +222,7 @@ export const ACP_AGENTS = [
     description: "OpenAI's coding agent.",
     icon: "openai",
     command: "npx",
-    args: ["-y", "@agentclientprotocol/codex-acp"],
+    args: ["-y", "@agentclientprotocol/codex-acp@2.14.0"],
     cli: {
       bin: "codex",
       install: ["bash", "-c", "curl -fsSL https://chatgpt.com/codex/install.sh | sh"],
@@ -260,7 +265,7 @@ export const ACP_AGENTS = [
     description: "Cursor's coding agent.",
     icon: "cursor",
     command: "npx",
-    args: ["-y", "cursor-agent-acp"],
+    args: ["-y", "cursor-agent-acp@0.1.1"],
     cli: {
       // Cursor's docs alias the binary as `agent`; the installed one is `cursor-agent`.
       bin: "cursor-agent",
@@ -425,6 +430,15 @@ export interface AgentStatus {
     | "unknown";
   authLabel: string;
   authWarning: string | null;
+  /**
+   * Whether Revv can sign the user in from the app: `available` when the
+   * vendor CLI it signs in with resolves, `needs-cli` when it doesn't (the
+   * agent may still run on credentials it already has), `not-required` for
+   * an agent with no sign-in.
+   */
+  signIn: "available" | "needs-cli" | "not-required";
+  /** The vendor CLI Revv found (pin, PATH, known install dirs), or null. */
+  cliPath: string | null;
 }
 
 export interface AgentStatusReport {

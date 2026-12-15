@@ -84,6 +84,14 @@ const GitHubGatewayWithDeps = GitHubGatewayLive.pipe(
   Layer.provide(Layer.mergeAll(GitHubEtagCacheWithDeps, GitHubAccountsWithDeps)),
 );
 
+const OnboardingServiceWithDeps = OnboardingServiceLive.pipe(
+  Layer.provide(Layer.mergeAll(DbServiceLive, RealtimeWithDeps)),
+);
+
+const AgentLoginServiceWithDeps = AgentLoginServiceLive.pipe(
+  Layer.provide(OnboardingServiceWithDeps),
+);
+
 const ChatSessionServiceWithDeps = ChatSessionServiceLive.pipe(Layer.provide(DbServiceLive));
 
 const ExternalIntegrationsWithDeps = ExternalIntegrationsLive.pipe(Layer.provide(DbServiceLive));
@@ -110,8 +118,8 @@ const BaseLayers = Layer.mergeAll(
   SettingsServiceWithDeps,
   JevServiceWithDeps,
   DiffCacheServiceWithDeps,
-  OnboardingServiceLive,
-  AgentLoginServiceLive,
+  OnboardingServiceWithDeps,
+  AgentLoginServiceWithDeps,
   ChatSessionServiceWithDeps,
   ChatMcpTokensLive,
   BranchPushLockLive,

@@ -1,6 +1,7 @@
 <script lang="ts">
 import { ACP_AGENTS, type AcpAgentId, type AgentStatusReport } from "@revv/shared";
 import { RadioGroup } from "bits-ui";
+import ArrowClockwise from "phosphor-svelte/lib/ArrowClockwise";
 import Spinner from "phosphor-svelte/lib/Spinner";
 import Warning from "phosphor-svelte/lib/Warning";
 import { agentReadiness } from "$lib/agent-setup/readiness";
@@ -11,7 +12,7 @@ import {
   startAgentInstall,
   startAgentSignIn,
 } from "$lib/agent-setup/store.svelte";
-import AgentLoginTerminal from "$lib/components/agent-setup/AgentLoginTerminal.svelte";
+import AgentSignIn from "$lib/components/agent-setup/AgentSignIn.svelte";
 import { acpAgentIcon } from "$lib/components/icons/acpAgentIcon";
 import { Button } from "$lib/components/ui/button/index.js";
 import { fetchAgentStatus } from "$lib/stores/settings.svelte";
@@ -20,7 +21,7 @@ import type { SettingsRowRef } from "../settings-panes";
 
 // One radio row per registry agent, each carrying its own live status. The
 // selected row expands in place to whatever it still needs: install, sign-in,
-// a terminal command, or a reconnect.
+// or a reconnect, plus a re-check for a status the user changed elsewhere.
 
 interface Props {
   /** The search anchor for the whole list. */
@@ -44,6 +45,17 @@ function handleChange(value: string): void {
 async function onLoginDone(): Promise<void> {
   await fetchAgentStatus();
   endAgentSignIn();
+}
+
+let rechecking = $state(false);
+
+async function recheck(): Promise<void> {
+  rechecking = true;
+  try {
+    await fetchAgentStatus({ refresh: true });
+  } finally {
+    rechecking = false;
+  }
 }
 </script>
 
@@ -78,6 +90,9 @@ async function onLoginDone(): Promise<void> {
 					{#if s?.installed && s.authed}
 						<p class="provider-auth">{s.authLabel}</p>
 					{/if}
+					{#if s?.cliPath}
+						<p class="provider-path" title={s.cliPath}>Using {s.cliPath}</p>
+					{/if}
 					{#if s?.authWarning}
 						<p class="provider-warning">
 							<Warning size={12} weight="fill" />
@@ -86,8 +101,8 @@ async function onLoginDone(): Promise<void> {
 					{/if}
 
 					{#if signingInAgent === agent.id}
-						<div class="provider-login-terminal">
-							<AgentLoginTerminal
+						<div class="provider-sign-in">
+							<AgentSignIn
 								agent={agent.id}
 								agentLabel={agent.label}
 								onDone={onLoginDone}
@@ -122,18 +137,20 @@ async function onLoginDone(): Promise<void> {
 								<Button size="sm" onclick={() => startAgentInstall(agent.id)}>Retry install</Button>
 							</div>
 						</div>
-					{:else if s && !s.installed}
-						<div>
-							<Button size="sm" onclick={() => startAgentInstall(agent.id)}>Install {agent.label}</Button>
-						</div>
-					{:else if s && !s.authed}
-						<div>
-							<Button size="sm" onclick={() => startAgentSignIn(agent.id)}>Sign in to {agent.label}</Button>
-						</div>
-					{:else if s?.installed && s.authed}
-						<div>
-							<Button size="sm" variant="secondary" onclick={() => startAgentSignIn(agent.id)}>
-								Reconnect {agent.label}
+					{:else if s}
+						<div class="provider-actions">
+							{#if readiness.needs === 'install'}
+								<Button size="sm" onclick={() => startAgentInstall(agent.id)}>Install {agent.label}</Button>
+							{:else if readiness.needs === 'sign-in'}
+								<Button size="sm" onclick={() => startAgentSignIn(agent.id)}>Sign in to {agent.label}</Button>
+							{:else if s.signIn === 'available'}
+								<Button size="sm" variant="secondary" onclick={() => startAgentSignIn(agent.id)}>
+									Reconnect {agent.label}
+								</Button>
+							{/if}
+							<Button size="sm" variant="ghost" onclick={recheck} disabled={rechecking}>
+								<ArrowClockwise size={12} class={rechecking ? 'motion-essential-spin' : ''} />
+								{rechecking ? 'Checking…' : 'Re-check'}
 							</Button>
 						</div>
 					{/if}
@@ -243,6 +260,21 @@ async function onLoginDone(): Promise<void> {
 		color: var(--color-text-secondary);
 	}
 
+	.provider-path {
+		overflow: hidden;
+		font-family: var(--font-mono);
+		font-size: var(--text-ui);
+		color: var(--color-text-muted);
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.provider-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+
 	.provider-warning {
 		display: flex;
 		align-items: flex-start;
@@ -300,7 +332,7 @@ async function onLoginDone(): Promise<void> {
 		color: var(--color-danger);
 	}
 
-	.provider-login-terminal {
+	.provider-sign-in {
 		--terminal-bg: var(--color-bg-secondary);
 		--terminal-surface: var(--color-bg-primary);
 		--terminal-border: var(--color-border-subtle);

@@ -84,6 +84,12 @@ export class EventJobRegistry<E extends JobEvent, M> {
     return { jobId: job.jobId };
   }
 
+  /** The agent's job while it is still running. */
+  running(agentId: AcpAgentId): Job<E, M> | undefined {
+    const job = this.jobs.get(agentId);
+    return job && !job.done ? job : undefined;
+  }
+
   findById(jobId: string): Job<E, M> | undefined {
     for (const job of this.jobs.values()) {
       if (job.jobId === jobId) return job;
