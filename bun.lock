@@ -31,7 +31,7 @@
     },
     "apps/server": {
       "name": "@revv/server",
-      "version": "0.36.0",
+      "version": "0.37.0",
       "dependencies": {
         "@agentclientprotocol/sdk": "^1.5.1",
         "@coldtea/pr-lens-schema": "^0.6.0",
@@ -67,7 +67,7 @@
     },
     "apps/web": {
       "name": "@revv/web",
-      "version": "0.36.0",
+      "version": "0.37.0",
       "dependencies": {
         "@coldtea/pr-lens-renderer": "^0.3.5",
         "@coldtea/pr-lens-schema": "^0.6.0",
@@ -112,7 +112,7 @@
         "@tailwindcss/typography": "^0.5.20",
         "@tailwindcss/vite": "^4.3.5",
         "@tauri-apps/plugin-dialog": "^2.8.4",
-        "@tauri-apps/plugin-opener": "^2.6.0",
+        "@tauri-apps/plugin-opener": "^2.7.3",
         "@tauri-apps/plugin-process": "^2.4.0",
         "@tauri-apps/plugin-updater": "^2.13.0",
         "bun-types": "^1.4.5",
@@ -128,7 +128,7 @@
     },
     "packages/shared": {
       "name": "@revv/shared",
-      "version": "0.36.0",
+      "version": "0.37.0",
       "devDependencies": {
         "typescript": "^6.0.3",
       },
@@ -143,9 +143,9 @@
 
     "@anomaly/tear-cli-darwin-x64": ["@anomaly/tear-cli-darwin-x64@0.3.0", "", { "os": "darwin", "cpu": "x64" }, "sha512-XPVhTfxao+ZL5NyyNUalH2qPX3d3f//WKFcUJAtCC3RF01fIslv/irvaCLoisppixhSH2wV/Oc5LXMt98+hXhw=="],
 
-    "@anomaly/tear-cli-linux-arm64": ["@anomaly/tear-cli-linux-arm64@0.3.0", "", { "os": "linux", "cpu": "arm64", "libc": "glibc" }, "sha512-fWSvL8/yLmARP9LdT9+FgzKz4Rk28X54uOpAPp/X97SQYGnm6d9FqHmXH//oq+yymT/DuwuEO6h19SpGD5xy2A=="],
+    "@anomaly/tear-cli-linux-arm64": ["@anomaly/tear-cli-linux-arm64@0.3.0", "", { "os": "linux", "cpu": "arm64" }, "sha512-fWSvL8/yLmARP9LdT9+FgzKz4Rk28X54uOpAPp/X97SQYGnm6d9FqHmXH//oq+yymT/DuwuEO6h19SpGD5xy2A=="],
 
-    "@anomaly/tear-cli-linux-x64": ["@anomaly/tear-cli-linux-x64@0.3.0", "", { "os": "linux", "cpu": "x64", "libc": "glibc" }, "sha512-9miG+yqRiNztWOBYnpUypsxHx7AOZlufhrlys7clrhCbKrkeRt5bMz+VYQd0xkeT9mhLgqy2+zqGkUnl+u6OXw=="],
+    "@anomaly/tear-cli-linux-x64": ["@anomaly/tear-cli-linux-x64@0.3.0", "", { "os": "linux", "cpu": "x64" }, "sha512-9miG+yqRiNztWOBYnpUypsxHx7AOZlufhrlys7clrhCbKrkeRt5bMz+VYQd0xkeT9mhLgqy2+zqGkUnl+u6OXw=="],
 
     "@anomaly/tear-cli-win32-arm64": ["@anomaly/tear-cli-win32-arm64@0.3.0", "", { "os": "win32", "cpu": "arm64" }, "sha512-e9bbW1XxtfsUcv4Uk3gPMfYM4o/TLmHXe/AOjUcd1AoOfaZ7D06d8ZyIBHptdOO9l9Yh3JO6wK8pZU9Hd7fXPw=="],
 
@@ -581,7 +581,7 @@
 
     "@tauri-apps/plugin-dialog": ["@tauri-apps/plugin-dialog@2.8.4", "", { "dependencies": { "@tauri-apps/api": "^2.12.0" } }, "sha512-+6ZOiXenOaxXwb8qCbBPdT2jX2cFPaVVHGIskrpmJLpmWj+qKRTD6X/z9x7hTdSQn7NedcoXCkWGej4a7dC4lw=="],
 
-    "@tauri-apps/plugin-opener": ["@tauri-apps/plugin-opener@2.6.0", "", { "dependencies": { "@tauri-apps/api": "^2.12.0" } }, "sha512-KIl9qkBGyAUrbzfCtdk+NRPTXUOwpMyUKsKN57H6/qA0q8auVywXpfUyWClqX6I/iH8PHmqAUa/KK9YZPWVQew=="],
+    "@tauri-apps/plugin-opener": ["@tauri-apps/plugin-opener@2.7.3", "", { "dependencies": { "@tauri-apps/api": "^2.12.0" } }, "sha512-Nm+v7vLBCDzYZxrmCJhpMgtPsPsKt5myMs7SMU/aBjPOmAFI1RrHfhMz7t5KlxjMOzRcelyNq1/j0pmC9SmBVA=="],
 
     "@tauri-apps/plugin-process": ["@tauri-apps/plugin-process@2.4.0", "", { "dependencies": { "@tauri-apps/api": "^2.12.0" } }, "sha512-GddrmsSLAYrLa/yTXlXK/YRDzUgYeeOnUXTbiyvJWkmI424RmDPD3FVLeqcon7rv6O6ZfhBilcrHWnSo7o6hIQ=="],
 
@@ -1292,8 +1292,6 @@
     "@esbuild-kit/core-utils/esbuild/@esbuild/win32-ia32": ["@esbuild/win32-ia32@0.18.20", "", { "os": "win32", "cpu": "ia32" }, "sha512-Wv7QBi3ID/rROT08SABTS7eV4hX26sVduqDOTe1MvGMjNd3EjOz4b7zeexIR62GTIEKrfJXKL9LFxTYgkyeu7g=="],
 
     "@esbuild-kit/core-utils/esbuild/@esbuild/win32-x64": ["@esbuild/win32-x64@0.18.20", "", { "os": "win32", "cpu": "x64" }, "sha512-kTdfRcSiDfQca/y9QIkng02avJ+NCaQvrMejlsB3RRv5sE9rRoeBPISaZpKxHELzRxZyLvNts1P27W3wV+8geQ=="],
-
-    "@opentelemetry/sdk-trace-base/@opentelemetry/sdk-trace/@opentelemetry/resources": ["@opentelemetry/resources@2.11.0", "", { "dependencies": { "@opentelemetry/core": "2.11.0", "@opentelemetry/semantic-conventions": "^1.29.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.3.0 <1.10.0" } }, "sha512-Ie7+8q8MDF4FAEQCKVMTx3ReUvxiIAgIiiW3c9JdmP8+HMcDy20puT+AHjexnExgnbvBxjQ9fjkFDWrikJ2jQA=="],
 
     "@rolldown/binding-wasm32-wasi/@emnapi/core/@emnapi/wasi-threads": ["@emnapi/wasi-threads@2.2.0", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-JP7OYH38Q7+pyTAe14raZHLQIK7BDKbdwji+Xi3pcd/6QkJYQH3SX4wu6EplGrGJWRepoNzedfm0G3B9Z4e9Rw=="],
 
