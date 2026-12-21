@@ -60,17 +60,18 @@ function resolvePackageRunner(
 const RELEASE_COOLDOWN_MS = 3 * 24 * 60 * 60 * 1000;
 
 /**
- * npm's `before` setting for a package-runner launch: the adapter is pinned
+ * npm's `before` flag for a package-runner launch: the adapter is pinned
  * (`ACP_AGENTS`), and this holds its transitive dependencies, which npm
- * resolves at launch, to versions past the same 3-day cooldown.
+ * resolves at launch, to versions past the same 3-day cooldown. It is an
+ * `npx` argument, not `npm_config_before` in the env: the agent's subprocess
+ * hands its env to every tool shell it runs, and a cooldown there would hold
+ * back `npm install` in the user's own repo.
  */
-export function packageRunnerCooldownEnv(
+export function packageRunnerCooldownArgs(
   command: string,
   now: number = Date.now(),
-): Record<string, string> {
-  return command === "npx"
-    ? { npm_config_before: new Date(now - RELEASE_COOLDOWN_MS).toISOString() }
-    : {};
+): readonly string[] {
+  return command === "npx" ? [`--before=${new Date(now - RELEASE_COOLDOWN_MS).toISOString()}`] : [];
 }
 
 function isPackageRunner(command: string, args: readonly string[]): boolean {
@@ -93,8 +94,8 @@ export function resolveAgentProcess(
   const runner = resolvePackageRunner(launch.command, launch.args, path);
   return {
     command: runner.command,
-    args: runner.args,
-    env: { ...env, ...packageRunnerCooldownEnv(runner.command), ...routing.env, PATH: path },
+    args: [...packageRunnerCooldownArgs(runner.command), ...runner.args],
+    env: { ...env, ...routing.env, PATH: path },
     ...(routing.sessionModel ? { sessionModel: routing.sessionModel } : {}),
     viaPackageRunner: isPackageRunner(runner.command, runner.args),
   };
