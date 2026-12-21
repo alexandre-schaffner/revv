@@ -20,6 +20,7 @@ import {
   type SignInState,
 } from "$lib/agent-setup/sign-in-state";
 import { thrownMessage } from "$lib/api/wire";
+import { copyFeedback } from "$lib/utils/copy-feedback.svelte";
 import AgentLoginTerminal from "./AgentLoginTerminal.svelte";
 
 // Signs the user in to an agent inside Revv. The server runs the vendor's own
@@ -40,13 +41,14 @@ interface Props {
 let { agent, agentLabel, onDone, onSkip }: Props = $props();
 
 const COPIED_FOR_MS = 1500;
+const linkCopy = copyFeedback(COPIED_FOR_MS);
+const codeCopy = copyFeedback(COPIED_FOR_MS);
 
 let signIn = $state<SignInState>(SIGN_IN_STARTING);
 let chunks = $state<string[]>([]);
 let code = $state("");
 let codeError = $state<string | null>(null);
 let submitting = $state(false);
-let copied = $state<"link" | "code" | null>(null);
 
 let jobId: string | null = null;
 let abort: AbortController | null = null;
@@ -54,7 +56,6 @@ let method: LoginMethod | undefined;
 /** The page this attempt opened by itself, so a re-sent frame never opens a second tab. */
 let autoOpened = false;
 let destroyed = false;
-let copiedTimer: ReturnType<typeof setTimeout> | null = null;
 
 const interaction = $derived<LoginInteraction | null>(
   signIn.kind === "waiting" || signIn.kind === "verifying" ? signIn.interaction : null,
@@ -127,19 +128,6 @@ function sendKeystrokes(data: string): void {
   });
 }
 
-async function copy(text: string, what: "link" | "code"): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(text);
-    copied = what;
-    if (copiedTimer) clearTimeout(copiedTimer);
-    copiedTimer = setTimeout(() => {
-      copied = null;
-    }, COPIED_FOR_MS);
-  } catch {
-    // Clipboard refused: the text stays on screen to select by hand.
-  }
-}
-
 onMount(() => {
   void begin();
 });
@@ -148,7 +136,6 @@ onDestroy(() => {
   destroyed = true;
   abort?.abort();
   if (jobId) cancelSignIn(jobId);
-  if (copiedTimer) clearTimeout(copiedTimer);
 });
 </script>
 
@@ -186,9 +173,9 @@ onDestroy(() => {
 					<ArrowSquareOut size={14} />
 					<span>Open the sign-in page</span>
 				</button>
-				<button class="action" onclick={() => copy(interaction.url, 'link')}>
-					{#if copied === 'link'}<Check size={14} />{:else}<Copy size={14} />{/if}
-					<span>{copied === 'link' ? 'Copied' : 'Copy link'}</span>
+				<button class="action" onclick={() => linkCopy.copy(interaction.url)}>
+					{#if linkCopy.copied}<Check size={14} />{:else}<Copy size={14} />{/if}
+					<span>{linkCopy.copied ? 'Copied' : 'Copy link'}</span>
 				</button>
 			</div>
 		{/if}
@@ -241,9 +228,9 @@ onDestroy(() => {
 		</p>
 		<div class="device-code" aria-label="Device code">{interaction.userCode}</div>
 		<div class="row">
-			<button class="action" onclick={() => copy(interaction.userCode, 'code')}>
-				{#if copied === 'code'}<Check size={14} />{:else}<Copy size={14} />{/if}
-				<span>{copied === 'code' ? 'Copied' : 'Copy code'}</span>
+			<button class="action" onclick={() => codeCopy.copy(interaction.userCode)}>
+				{#if codeCopy.copied}<Check size={14} />{:else}<Copy size={14} />{/if}
+				<span>{codeCopy.copied ? 'Copied' : 'Copy code'}</span>
 			</button>
 			<button class="action" onclick={() => openInBrowser(interaction.url)}>
 				<ArrowSquareOut size={14} />
