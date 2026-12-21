@@ -212,12 +212,15 @@ async function authStatus(): Promise<AgentAuthStatus> {
   };
 }
 
-/** Files `claude auth login` writes in the config dir the agent runs with. */
+/**
+ * The credentials file `claude auth login` writes in the config dir the agent
+ * runs with. `.claude.json` is left out on purpose: Claude Code rewrites it on
+ * every session, so watching it would re-probe every agent CLI on each review.
+ * A sign-in that only touches it (the macOS keychain) shows up on window focus.
+ */
 function credentialFiles(): string[] {
-  const dir = resolveClaudeConfigDir();
-  return dir
-    ? [join(dir, ".credentials.json"), join(dir, ".claude.json")]
-    : [join(homedir(), ".claude", ".credentials.json"), join(homedir(), ".claude.json")];
+  const dir = resolveClaudeConfigDir() ?? join(homedir(), ".claude");
+  return [join(dir, ".credentials.json")];
 }
 
 /**
