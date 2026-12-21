@@ -158,8 +158,14 @@ export const AgentLoginServiceLive = Layer.effect(
       })();
     };
 
-    const retire = (job: LoginJob, reason: Error): void => {
-      job.meta.abort.abort(reason);
+    /**
+     * Stop the job and drop it from the registry. A job still running first
+     * sends a failed `done`, so every other subscriber (another window on the
+     * same sign-in) closes its stream instead of waiting on a dead job.
+     */
+    const retire = (job: LoginJob, why: string): void => {
+      if (!job.done) jobs.broadcast(job, { type: "done", success: false, error: why });
+      job.meta.abort.abort(new LoginCancelled(why));
       jobs.delete(job.jobId);
     };
 
@@ -171,12 +177,7 @@ export const AgentLoginServiceLive = Layer.effect(
             method && methods.includes(method) ? method : (methods[0] ?? "browser");
           const running = jobs.running(agent);
           if (running && running.meta.method !== chosen) {
-            jobs.broadcast(running, {
-              type: "done",
-              success: false,
-              error: "A newer sign-in replaced this one.",
-            });
-            retire(running, new LoginCancelled("replaced"));
+            retire(running, "A newer sign-in replaced this one.");
           }
           return jobs.start(
             agent,
@@ -201,7 +202,7 @@ export const AgentLoginServiceLive = Layer.effect(
           if (!job) return { ok: false };
           // Retired so a re-opened sign-in starts fresh rather than rejoining a
           // wedged one; the driver's own cleanup stops the CLI.
-          retire(job, new LoginCancelled("cancelled"));
+          retire(job, "The sign-in was cancelled.");
           return { ok: true };
         }),
 
