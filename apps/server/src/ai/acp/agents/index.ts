@@ -88,9 +88,18 @@ function cachedAuthStatus(id: AcpAgentId): Promise<AgentAuthStatus> {
 /**
  * The agent's own CLI says nobody is signed in. A failed or missing check is
  * not "signed out": Revv then lets the agent try, as before.
+ *
+ * Only a fresh probe may refuse a spawn. A reused "signed out" can predate a
+ * sign-in done in a terminal that the credential watch can't see (the macOS
+ * keychain), so it is asked again first. A signed-in read stays cached.
  */
 export async function agentSignedOut(id: AcpAgentId): Promise<boolean> {
   try {
+    const cached = statusCache.get(id);
+    const reused = cached !== undefined && Date.now() < cached.expiresAt;
+    if ((await cachedAuthStatus(id)).signedOut !== true) return false;
+    if (!reused) return true;
+    statusCache.delete(id);
     return (await cachedAuthStatus(id)).signedOut === true;
   } catch {
     return false;
