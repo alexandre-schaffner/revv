@@ -1,51 +1,69 @@
-import type { AcpAgentId, LoginEvent } from "@revv/shared";
-import { Context, Effect, Layer } from "effect";
 import {
-  agentLoginCommand,
-  agentProcessEnv,
-  detectAgentAuth,
-  invalidateAgentProbes,
-} from "../ai/acp/agents";
-import { debug, logError } from "../logger";
+  type AcpAgentId,
+  getAcpAgent,
+  type LoginEvent,
+  type LoginInputResult,
+  type LoginMethod,
+} from "@revv/shared";
+import { Context, Effect, Layer } from "effect";
+import { agentAdapter, agentProcessEnv, invalidateAgentProbes } from "../ai/acp/agents";
+import { LoginFailure, type LoginSession } from "../ai/acp/login/types";
+import { debug } from "../logger";
 import { EventJobRegistry, type Job, type JobSubscription } from "./EventJobRegistry";
+import { OnboardingService } from "./Onboarding";
 
-// Runs the agent's official login command in a PTY so the user signs in inside
-// Revv: terminal bytes stream to the onboarding xterm over SSE and keystrokes
-// come back via `writeInput`. Nothing is persisted: a `kill -9` mid-login just
-// means re-running it from the picker, and the next boot's auth re-check
-// reflects whatever the CLI wrote to disk.
+// Signs the user in to an agent with the vendor's own CLI, inside Revv. Each
+// agent's adapter supplies the driver (`ai/acp/login/`): Codex through its
+// app-server account API, Claude Code through `claude auth login` with the
+// browser hand-off captured, and a terminal only where the CLI offers nothing
+// else. The driver reports what the user has to do (open a page, enter a
+// code); this service turns that into the SSE frames the web renders, bounds
+// the flow with a deadline, and confirms the result with the agent's own
+// status check. The CLI keeps owning the credentials.
+//
+// Nothing is persisted: a `kill -9` mid-login just means starting it again,
+// and the next status read reflects whatever the CLI wrote to disk.
 
-/** Default PTY geometry. The web's xterm fits to its container and the size is
- * cosmetic for these short login flows, so a sane fixed default is enough. */
-const PTY_COLS = 80;
-const PTY_ROWS = 24;
+/** A sign-in the user hasn't finished by then is stopped. */
+const LOGIN_TIMEOUT_MS = 5 * 60_000;
 
-/** Matches the first URL the login CLI prints, so the UI can open it. */
-const URL_RE = /https?:\/\/[^\s"'<>]+/;
+/** The reason a sign-in was stopped because the user left it. */
+class LoginCancelled extends Error {
+  override readonly name = "LoginCancelled";
+}
 
 interface LoginMeta {
-  proc: ReturnType<typeof Bun.spawn> | null;
-  urlScan: string;
-  authUrlSent: boolean;
+  readonly method: LoginMethod;
+  readonly abort: AbortController;
+  /** What the running driver does with input from the UI; null when it takes none. */
+  input: ((data: string) => string | null) | null;
 }
 
 type LoginJob = Job<LoginEvent, LoginMeta>;
+
+/** The message the user sees for a sign-in that ended without success. */
+function failureMessage(err: unknown, signal: AbortSignal): string {
+  if (signal.aborted && signal.reason instanceof LoginFailure) return signal.reason.message;
+  if (err instanceof LoginFailure) return err.message;
+  const detail = err instanceof Error ? err.message : String(err);
+  return `The sign-in failed: ${detail}`;
+}
 
 export class AgentLoginService extends Context.Service<
   AgentLoginService,
   {
     /**
-     * Idempotent per agent: a second call returns the in-flight job's id.
-     * Agents with no login command (opencode) get a job that immediately emits
-     * a successful `done`.
+     * Idempotent per agent and method: a second call returns the running
+     * job's id; one for another method replaces it. Agents with no sign-in
+     * (opencode) get a job that immediately emits a successful `done`.
      */
-    startLogin: (agent: AcpAgentId) => Effect.Effect<{ jobId: string }>;
-    /** Forward a chunk of user input to the login job's PTY. No-op if unknown/terminal. */
-    writeInput: (jobId: string, data: string) => Effect.Effect<{ ok: boolean }>;
+    startLogin: (agent: AcpAgentId, method?: LoginMethod) => Effect.Effect<{ jobId: string }>;
+    /** Hand the user's input (a pasted code, keystrokes) to the running sign-in. */
+    writeInput: (jobId: string, data: string) => Effect.Effect<LoginInputResult>;
     /**
-     * Kill the login job's PTY and retire the job, so an abandoned login (skip /
-     * unmount / navigate-away) never leaves a long-lived interactive CLI running
-     * on the server. Idempotent and safe on unknown/already-finished jobs.
+     * Stop the sign-in and retire the job, so an abandoned one (skip, unmount,
+     * navigate-away) never leaves the vendor CLI running on the server.
+     * Idempotent and safe on unknown/already-finished jobs.
      */
     cancelLogin: (jobId: string) => Effect.Effect<{ ok: boolean }>;
     /**
@@ -65,122 +83,126 @@ export const AgentLoginServiceLive = Layer.effect(
   AgentLoginService,
   Effect.gen(function* () {
     const jobs = new EventJobRegistry<LoginEvent, LoginMeta>("agent-login");
+    const onboarding = yield* OnboardingService;
 
-    const scanForAuthUrl = (
-      job: LoginJob,
-      chunk: string,
-      broadcast: (event: LoginEvent) => void,
-    ): void => {
-      if (job.meta.authUrlSent) return;
-      job.meta.urlScan += chunk;
-      const match = URL_RE.exec(job.meta.urlScan);
-      if (match) {
-        job.meta.authUrlSent = true;
-        broadcast({ type: "auth-url", url: match[0] });
-        job.meta.urlScan = "";
-      } else if (job.meta.urlScan.length > 64_000) {
-        job.meta.urlScan = job.meta.urlScan.slice(-8_000);
-      }
-    };
-
-    const spawnLogin = (job: LoginJob, broadcast: (event: LoginEvent) => void): void => {
-      const argv = agentLoginCommand(job.agentId);
-      if (!argv) {
-        // No login needed (opencode) — succeed immediately and idempotently.
+    const runLogin = (job: LoginJob, broadcast: (event: LoginEvent) => void): void => {
+      const adapter = agentAdapter(job.agentId);
+      const { label } = getAcpAgent(job.agentId);
+      const login = adapter.login;
+      if (!login) {
         broadcast({ type: "done", success: true });
         return;
       }
-
-      debug("agent-login", `spawning login (${job.agentId}): ${argv.join(" ")}`);
-
-      // The adapter's login env matches its spawn and auth probe: Claude's
-      // Keychain item is scoped per config dir, so a login under another dir
-      // would leave the agent logged out.
-      const env = agentProcessEnv(job.agentId, "login");
-
-      const decoder = new TextDecoder();
-      let proc: ReturnType<typeof Bun.spawn>;
-      try {
-        proc = Bun.spawn([...argv], {
-          env,
-          terminal: {
-            cols: PTY_COLS,
-            rows: PTY_ROWS,
-            data: (_term, bytes) => {
-              const chunk = decoder.decode(bytes, { stream: true });
-              if (chunk.length > 0) {
-                broadcast({ type: "data", chunk });
-                scanForAuthUrl(job, chunk, broadcast);
-              }
-            },
-          },
+      const bin = adapter.resolveBin();
+      if (!bin) {
+        broadcast({
+          type: "done",
+          success: false,
+          error: `Revv can't find ${label} on this machine, so it can't sign in to it. Install ${label}, then sign in.`,
         });
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        broadcast({ type: "data", chunk: `\r\nFailed to start login: ${message}\r\n` });
-        broadcast({ type: "done", success: false, error: message });
         return;
       }
-      job.meta.proc = proc;
 
+      const { abort } = job.meta;
+      const timeout = setTimeout(
+        () => abort.abort(new LoginFailure("The sign-in timed out. Start it again.")),
+        LOGIN_TIMEOUT_MS,
+      );
+      let verifying = false;
+      const session: LoginSession = {
+        method: job.meta.method,
+        signal: abort.signal,
+        interact: (interaction) => broadcast({ type: "interaction", interaction }),
+        output: (chunk) => broadcast({ type: "data", chunk }),
+        acceptInput: (handler) => {
+          job.meta.input = handler;
+        },
+        verifying: () => {
+          if (verifying) return;
+          verifying = true;
+          broadcast({ type: "phase", phase: "verifying" });
+        },
+      };
+
+      debug("agent-login", `starting ${job.agentId} sign-in (${job.meta.method})`);
+      broadcast({ type: "phase", phase: "starting" });
       void (async () => {
-        const code = await proc.exited;
-        // The CLI just wrote credentials to disk — drop the cached PATH/auth
-        // probe so the re-check sees them.
-        invalidateAgentProbes();
-        const success = await detectAgentAuth(job.agentId);
-        if (success) {
-          broadcast({ type: "done", success: true });
-        } else {
-          const error =
-            code === 0
-              ? `Login finished but ${job.agentId} still isn't authenticated`
-              : `Login exited with code ${code}`;
-          broadcast({ type: "done", success: false, error });
+        let error: string | null = null;
+        try {
+          await login.run(session, { bin, env: agentProcessEnv(job.agentId, "login") });
+        } catch (err) {
+          error = failureMessage(err, abort.signal);
+        } finally {
+          clearTimeout(timeout);
+          job.meta.input = null;
         }
+        // The CLI may have changed the sign-in even when the flow failed.
+        invalidateAgentProbes();
+        Effect.runFork(onboarding.agentsChanged());
+        if (abort.signal.reason instanceof LoginCancelled) return;
+        if (error !== null) {
+          broadcast({ type: "done", success: false, error });
+          return;
+        }
+        session.verifying();
+        const status = await adapter.authStatus();
+        broadcast(
+          status.authed
+            ? { type: "done", success: true }
+            : {
+                type: "done",
+                success: false,
+                error: `${label} didn't report a signed-in account. Start the sign-in again.`,
+              },
+        );
       })();
     };
 
+    /**
+     * Stop the job and drop it from the registry. A job still running first
+     * sends a failed `done`, so every other subscriber (another window on the
+     * same sign-in) closes its stream instead of waiting on a dead job.
+     */
+    const retire = (job: LoginJob, why: string): void => {
+      if (!job.done) jobs.broadcast(job, { type: "done", success: false, error: why });
+      job.meta.abort.abort(new LoginCancelled(why));
+      jobs.delete(job.jobId);
+    };
+
     return {
-      startLogin: (agent) =>
-        Effect.sync(() =>
-          jobs.start(agent, () => ({ proc: null, urlScan: "", authUrlSent: false }), spawnLogin),
-        ),
+      startLogin: (agent, method) =>
+        Effect.sync(() => {
+          const methods = agentAdapter(agent).login?.methods ?? [];
+          const chosen: LoginMethod =
+            method && methods.includes(method) ? method : (methods[0] ?? "browser");
+          const running = jobs.running(agent);
+          if (running && running.meta.method !== chosen) {
+            retire(running, "A newer sign-in replaced this one.");
+          }
+          return jobs.start(
+            agent,
+            () => ({ method: chosen, abort: new AbortController(), input: null }),
+            runLogin,
+          );
+        }),
 
       writeInput: (jobId, data) =>
-        Effect.sync(() => {
+        Effect.sync((): LoginInputResult => {
           const job = jobs.findById(jobId);
-          if (!job || job.done || !job.meta.proc) return { ok: false };
-          try {
-            job.meta.proc.terminal?.write(data);
-            return { ok: true };
-          } catch (err) {
-            logError(
-              "agent-login",
-              "write input failed:",
-              err instanceof Error ? err.message : String(err),
-            );
-            return { ok: false };
+          if (!job || job.done || !job.meta.input) {
+            return { ok: false, error: "This sign-in isn't waiting for input. Start it again." };
           }
+          const problem = job.meta.input(data);
+          return problem ? { ok: false, error: problem } : { ok: true };
         }),
 
       cancelLogin: (jobId) =>
         Effect.sync(() => {
           const job = jobs.findById(jobId);
           if (!job) return { ok: false };
-          // Retired so a re-opened sign-in spawns a fresh PTY rather than
-          // rejoining a wedged one. The lingering `proc.exited` handler then
-          // fires on a subscriber-less job, harmlessly.
-          try {
-            job.meta.proc?.kill();
-          } catch (err) {
-            logError(
-              "agent-login",
-              "kill login proc failed:",
-              err instanceof Error ? err.message : String(err),
-            );
-          }
-          jobs.delete(jobId);
+          // Retired so a re-opened sign-in starts fresh rather than rejoining a
+          // wedged one; the driver's own cleanup stops the CLI.
+          retire(job, "The sign-in was cancelled.");
           return { ok: true };
         }),
 

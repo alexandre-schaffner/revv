@@ -179,6 +179,15 @@ export interface StackBriefStatusChangedEnvelope {
   data: { repositoryId: string; stackNumber: number; briefId: string; status: StackBriefStatus };
 }
 
+/**
+ * Signal: an agent's install or sign-in may have changed on this machine (an
+ * in-app sign-in finished, or a credential file the agent CLI writes moved).
+ * Clients re-read `GET /api/onboarding/agent-status`.
+ */
+export interface AgentsStatusChangedEnvelope {
+  type: "agents:status-changed";
+}
+
 /** Signal: a PR-list sync cycle started; sent once to each user it syncs or who asked for it. */
 export interface PrsSyncStartedEnvelope {
   type: "prs:sync-started";
@@ -353,6 +362,7 @@ export type ServerEventMessage =
   | StackMergeProgressEnvelope
   | StackBriefStatusChangedEnvelope
   | PrsSyncStartedEnvelope
+  | AgentsStatusChangedEnvelope
   | PrsSyncCompleteEnvelope
   | PrsSyncFailedEnvelope
   | ReposUpdatedEnvelope

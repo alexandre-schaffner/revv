@@ -7,15 +7,24 @@ import {
   type InstallEvent,
 } from "@revv/shared";
 import { Context, Effect, Layer } from "effect";
-import { detectAgentStatus } from "../ai/acp/agents";
+import { agentCredentialFiles, detectAgentStatus, invalidateAgentProbes } from "../ai/acp/agents";
+import { watchCredentialFiles } from "../ai/acp/agents/credential-watch";
 import { addInstalledBinDirs, hostEnv, isCommandOnPath } from "../ai/acp/host";
+import { user } from "../db/schema";
+import { dbTry } from "../effects/db-try";
 import { debug, logError } from "../logger";
+import { DbService } from "./Db";
 import { EventJobRegistry, type Job, type JobSubscription } from "./EventJobRegistry";
+import { Realtime } from "./Realtime";
 
 // Installs run through the shared `EventJobRegistry`: its ephemeral replay
 // buffer lets a late SSE subscriber replay the full transcript and still react
 // to `done`. Nothing is persisted; a kill -9 mid-install just re-shows the
 // prompt on next boot.
+//
+// Agent status is machine state, not any account's: when it may have changed
+// (an install or sign-in finished, a credential file an agent CLI writes
+// moved) every local user hears `agents:status-changed` and re-reads it.
 
 export class OnboardingService extends Context.Service<
   OnboardingService,
@@ -26,6 +35,11 @@ export class OnboardingService extends Context.Service<
      * embedded PTY login. The PATH probe is cached; the auth probes run each time.
      */
     detectAgentStatus: () => Effect.Effect<AgentStatusReport>;
+    /**
+     * Drop the cached agent probes and tell every local user's clients to
+     * re-read the agent status. Best-effort, like every push.
+     */
+    agentsChanged: () => Effect.Effect<void>;
     /**
      * Idempotent per agent: a racing second call returns the in-flight job's
      * id. Installs for different agents run independently.
@@ -49,6 +63,30 @@ export const OnboardingServiceLive = Layer.effect(
   OnboardingService,
   Effect.gen(function* () {
     const jobs = new EventJobRegistry<InstallEvent, Record<string, never>>("onboarding-install");
+    const { db } = yield* DbService;
+    const realtime = yield* Realtime;
+
+    const agentsChanged = (): Effect.Effect<void> =>
+      Effect.sync(invalidateAgentProbes).pipe(
+        Effect.andThen(
+          dbTry("list local users", () => db.select({ id: user.id }).from(user).all()),
+        ),
+        Effect.flatMap((rows) =>
+          realtime.toUsers({ userIds: rows.map((r) => r.id) }, { type: "agents:status-changed" }),
+        ),
+        Effect.catch((e) => Effect.sync(() => logError("agent-status", e.message))),
+      );
+
+    // Callbacks (the watch, an installer exiting) run outside any fiber.
+    const signalAgentsChanged = (): void => {
+      Effect.runFork(agentsChanged());
+    };
+
+    const credentialWatch = yield* Effect.acquireRelease(
+      Effect.sync(() => watchCredentialFiles(signalAgentsChanged)),
+      (watch) => Effect.sync(watch.close),
+    );
+    credentialWatch.sync(agentCredentialFiles());
 
     const drainStream = async (
       broadcast: (event: InstallEvent) => void,
@@ -128,6 +166,7 @@ export const OnboardingServiceLive = Layer.effect(
         // without placing the binary, falsely reporting success.
         const onPath = isCommandOnPath(cli.bin);
         const success = code === 0 && onPath;
+        signalAgentsChanged();
         if (success) {
           broadcast({ type: "done", success: true });
         } else {
@@ -141,7 +180,13 @@ export const OnboardingServiceLive = Layer.effect(
     };
 
     return {
-      detectAgentStatus: () => Effect.promise(detectAgentStatus),
+      detectAgentStatus: () =>
+        Effect.promise(detectAgentStatus).pipe(
+          // A CLI installed since the last read may have created its credential dir.
+          Effect.tap(() => Effect.sync(() => credentialWatch.sync(agentCredentialFiles()))),
+        ),
+
+      agentsChanged,
 
       startInstall: (agent) => Effect.sync(() => jobs.start(agent, () => ({}), spawnInstall)),
 

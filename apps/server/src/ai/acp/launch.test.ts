@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ACP_AGENTS } from "@revv/shared";
 import { serverEnv } from "../../config";
-import { resolveAgentProcess } from "./launch";
+import { packageRunnerCooldownArgs, resolveAgentProcess } from "./launch";
 
 function withPathExecutable(command: string, fn: (path: string) => void): void {
   const dir = mkdtempSync(join(tmpdir(), "revv-acp-launch-"));
@@ -31,6 +31,23 @@ describe("ACP agent registry", () => {
   });
 });
 
+describe("adapter supply chain", () => {
+  it("pins every package-runner adapter to an exact version", () => {
+    for (const def of ACP_AGENTS) {
+      if (def.command !== "npx") continue;
+      const spec = def.args.find((arg) => !arg.startsWith("-")) ?? "";
+      expect(spec).toMatch(/^(@[^/]+\/)?[^@]+@\d+\.\d+\.\d+$/);
+    }
+  });
+
+  it("holds npx's dependency resolution to versions past the 3-day cooldown", () => {
+    const now = Date.parse("2026-12-15T12:00:00Z");
+    expect(packageRunnerCooldownArgs("npx", now)).toEqual(["--before=2026-12-12T12:00:00.000Z"]);
+    expect(packageRunnerCooldownArgs("bunx", now)).toEqual([]);
+    expect(packageRunnerCooldownArgs("opencode", now)).toEqual([]);
+  });
+});
+
 describe("resolveAgentProcess", () => {
   // A developer's REVV_ACP_COMMAND override bypasses the registry launch.
   const override = serverEnv.acpCommand;
@@ -49,8 +66,12 @@ describe("resolveAgentProcess", () => {
         { PATH: path, KEEP_ME: "yes" },
       );
       expect(launch.command).toBe("npx");
-      expect(launch.args).toEqual(["-y", "@agentclientprotocol/claude-agent-acp"]);
+      const [before, ...rest] = launch.args;
+      expect(before).toMatch(/^--before=\d{4}-\d{2}-\d{2}T/);
+      expect(rest).toEqual(["-y", "@agentclientprotocol/claude-agent-acp@0.117.1"]);
       expect(launch.viaPackageRunner).toBe(true);
+      // The cooldown stays out of the env the agent's tool shells inherit.
+      expect(launch.env).not.toHaveProperty("npm_config_before");
       expect(launch.env).toMatchObject({
         KEEP_ME: "yes",
         ANTHROPIC_MODEL: "claude-sonnet-5-5",
@@ -63,7 +84,7 @@ describe("resolveAgentProcess", () => {
     withPathExecutable("bunx", (path) => {
       const launch = resolveAgentProcess("claude-code", {}, { PATH: path });
       expect(launch.command).toBe("bunx");
-      expect(launch.args).toEqual(["@agentclientprotocol/claude-agent-acp"]);
+      expect(launch.args).toEqual(["@agentclientprotocol/claude-agent-acp@0.117.1"]);
       expect(launch.viaPackageRunner).toBe(true);
     });
   });
@@ -72,7 +93,7 @@ describe("resolveAgentProcess", () => {
     withPathExecutable("bun", (path) => {
       const launch = resolveAgentProcess("codex", { model: "gpt-6-sol" }, { PATH: path });
       expect(launch.command).toBe("bun");
-      expect(launch.args).toEqual(["x", "@agentclientprotocol/codex-acp"]);
+      expect(launch.args).toEqual(["x", "@agentclientprotocol/codex-acp@2.14.0"]);
       expect(launch.viaPackageRunner).toBe(true);
       expect(launch.env.CODEX_CONFIG).toBe(JSON.stringify({ model: "gpt-6-sol" }));
     });

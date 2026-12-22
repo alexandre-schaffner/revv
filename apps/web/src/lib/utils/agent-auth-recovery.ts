@@ -13,7 +13,7 @@ function agentErrorHead(message: string): string {
 
 export function agentAuthRecoveryDescription(message: string): string {
   const hint =
-    "Reconnect the agent in Settings. If it is already connected, run the agent test there to see what fails.";
+    "Sign in to the agent in Settings. If it is already connected, run the agent test there to see what fails.";
   // Keep the raw error visible: the same advice covers several unrelated
   // failures, and without it a report can't tell which one happened.
   const head = agentErrorHead(message);

@@ -1,11 +1,18 @@
-import { execFile, execFileSync } from "node:child_process";
+import { execFile, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { clampThinkingEffort, type ThinkingEffort } from "@revv/shared";
 import { serverEnv } from "../../../config";
-import { HOST_PROBE_TTL_MS, hostEnv, resolveCommandPath } from "../host";
+import {
+  type CommandOutcome,
+  HOST_PROBE_TTL_MS,
+  hostEnv,
+  resolveCommandPath,
+  runCommand,
+} from "../host";
+import { claudeLogin } from "../login/claude";
 import { ensureClaudeConfigDir, resolveClaudeConfigDir } from "./claude-config";
 import { staticModels } from "./static-models";
 import {
@@ -14,6 +21,7 @@ import {
   type AgentProcessPurpose,
   firstAuthMethod,
   NOT_SIGNED_IN,
+  SIGNED_OUT,
 } from "./types";
 
 const execFileAsync = promisify(execFile);
@@ -41,7 +49,11 @@ function apiCredentialsConfigured(): boolean {
   return !!(process.env.ANTHROPIC_API_KEY?.trim() || process.env.ANTHROPIC_AUTH_TOKEN?.trim());
 }
 
-let subscriptionProbe: { value: boolean; expiresAt: number } | null = null;
+type SubscriptionState = "signed-in" | "signed-out" | "unknown";
+
+let subscriptionProbe: { value: SubscriptionState; expiresAt: number } | null = null;
+
+const STATUS_TIMEOUT_MS = 10_000;
 
 /**
  * Claude's own `auth status`, run in the config dir the agent spawns with
@@ -53,55 +65,75 @@ function subscriptionStatusCommand() {
   const env = claudeProcessEnv(hostEnv(), "status", { subscriptionVerified: false });
   delete env.ANTHROPIC_API_KEY;
   delete env.ANTHROPIC_AUTH_TOKEN;
-  return { file: bin() ?? "claude", args: ["auth", "status", "--json"], env };
+  return { file: bin(), args: ["auth", "status", "--json"], env };
 }
 
-function recordSubscription(out: string | null): boolean {
-  let value = false;
+/**
+ * `claude auth status --json`'s answer. Signed in on a clean exit whose JSON
+ * doesn't say otherwise; signed out only when the CLI says so (`loggedIn:
+ * false`, or "not logged in" text); anything else (no CLI, a timeout, a crash)
+ * is unknown, which never sends the user to sign in again.
+ */
+export function classifyClaudeStatus(outcome: CommandOutcome): SubscriptionState {
+  if (outcome.kind !== "exited") return "unknown";
+  const out = outcome.stdout.trim();
+  let loggedIn: unknown;
   try {
-    const trimmed = out?.trim() ?? null;
-    value =
-      trimmed !== null &&
-      (!trimmed || (JSON.parse(trimmed) as { loggedIn?: unknown }).loggedIn === true);
+    loggedIn = out ? (JSON.parse(out) as { loggedIn?: unknown }).loggedIn : undefined;
   } catch {
-    value = false;
+    loggedIn = undefined;
   }
+  if (loggedIn === false) return "signed-out";
+  if (outcome.code === 0) return loggedIn === true || out === "" ? "signed-in" : "unknown";
+  return /not (?:logged|signed) in|login required|authentication required/i.test(
+    `${outcome.stdout}\n${outcome.stderr}`,
+  )
+    ? "signed-out"
+    : "unknown";
+}
+
+function recordSubscription(value: SubscriptionState): SubscriptionState {
   subscriptionProbe = { value, expiresAt: Date.now() + HOST_PROBE_TTL_MS };
   return value;
 }
 
-async function probeSubscription(): Promise<boolean> {
+async function probeSubscription(): Promise<SubscriptionState> {
   const { file, args, env } = subscriptionStatusCommand();
-  try {
-    const pending = execFileAsync(file, args, { encoding: "utf-8", timeout: 5000, env });
-    pending.child.stdin?.end();
-    return recordSubscription((await pending).stdout);
-  } catch {
-    return recordSubscription(null);
-  }
+  if (!file) return recordSubscription("unknown");
+  return recordSubscription(
+    classifyClaudeStatus(await runCommand(file, args, { env, timeoutMs: STATUS_TIMEOUT_MS })),
+  );
 }
 
 /**
  * The last probe while it is fresh. `processEnv` and `hasCredentialsWithoutCli`
  * answer synchronously (the spawn env is built synchronously, and "installed"
  * is read by synchronous callers), so a stale or cold cache probes here with
- * `execFileSync`; `authStatus` refreshes the cache without blocking.
+ * `spawnSync`; `authStatus` refreshes the cache without blocking.
  */
 function subscriptionVerifiedCached(): boolean {
-  if (subscriptionProbe && Date.now() < subscriptionProbe.expiresAt) return subscriptionProbe.value;
-  const { file, args, env } = subscriptionStatusCommand();
-  try {
-    return recordSubscription(
-      execFileSync(file, args, {
-        encoding: "utf-8",
-        timeout: 5000,
-        stdio: ["ignore", "pipe", "ignore"],
-        env,
-      }),
-    );
-  } catch {
-    return recordSubscription(null);
+  if (subscriptionProbe && Date.now() < subscriptionProbe.expiresAt) {
+    return subscriptionProbe.value === "signed-in";
   }
+  const { file, args, env } = subscriptionStatusCommand();
+  if (!file) return recordSubscription("unknown") === "signed-in";
+  const result = spawnSync(file, args, {
+    encoding: "utf-8",
+    timeout: STATUS_TIMEOUT_MS,
+    stdio: ["ignore", "pipe", "pipe"],
+    env,
+  });
+  const outcome: CommandOutcome = result.error
+    ? (result.error as NodeJS.ErrnoException).code === "ETIMEDOUT"
+      ? { kind: "timed-out" }
+      : { kind: "spawn-failed", message: result.error.message }
+    : {
+        kind: "exited",
+        code: result.status ?? 1,
+        stdout: result.stdout ?? "",
+        stderr: result.stderr ?? "",
+      };
+  return recordSubscription(classifyClaudeStatus(outcome)) === "signed-in";
 }
 
 export function forgetClaudeAuthProbe(): void {
@@ -134,9 +166,9 @@ async function subscriptionHint(): Promise<boolean> {
 }
 
 async function authStatus(): Promise<AgentAuthStatus> {
-  const verified = await probeSubscription();
+  const state = await probeSubscription();
   const apiCredentials = apiCredentialsConfigured();
-  if (verified) {
+  if (state === "signed-in") {
     return {
       authed: true,
       verified: true,
@@ -156,22 +188,39 @@ async function authStatus(): Promise<AgentAuthStatus> {
       verified: false,
       authSource: "api-key",
       authLabel: "Anthropic API key configured",
-      authWarning: hint
-        ? "Claude Code sign-in is not active. Revv will keep Anthropic API credentials instead of treating the stale Claude session as connected."
-        : null,
-    };
-  }
-  if (hint) {
-    return {
-      authed: false,
-      verified: false,
-      authSource: "subscription",
-      authLabel: "Claude sign-in expired",
       authWarning:
-        "Claude credential artifacts exist, but Claude reports authentication is required. Sign in again with Claude Code.",
+        hint && state === "signed-out"
+          ? "Claude Code sign-in is not active. Revv will keep Anthropic API credentials instead of treating the stale Claude session as connected."
+          : null,
     };
   }
-  return NOT_SIGNED_IN;
+  if (state === "signed-out") {
+    return hint
+      ? { ...SIGNED_OUT, authSource: "subscription", authLabel: "Claude sign-in expired" }
+      : SIGNED_OUT;
+  }
+  // Claude couldn't be asked: keep what is on disk usable rather than call it signed out.
+  if (!hint) return NOT_SIGNED_IN;
+  return {
+    authed: true,
+    verified: false,
+    authSource: "subscription",
+    authLabel: "Claude credentials found",
+    authWarning: bin()
+      ? "Claude Code didn't answer Revv's sign-in check, so this sign-in isn't confirmed. Reviews will still try it."
+      : "Revv can't find the Claude Code CLI to confirm this sign-in. Reviews will still try it; install Claude Code to sign in again from Revv.",
+  };
+}
+
+/**
+ * The credentials file `claude auth login` writes in the config dir the agent
+ * runs with. `.claude.json` is left out on purpose: Claude Code rewrites it on
+ * every session, so watching it would re-probe every agent CLI on each review.
+ * A sign-in that only touches it (the macOS keychain) shows up on window focus.
+ */
+function credentialFiles(): string[] {
+  const dir = resolveClaudeConfigDir() ?? join(homedir(), ".claude");
+  return [join(dir, ".credentials.json")];
 }
 
 /**
@@ -237,6 +286,8 @@ export const claudeCodeAdapter: AgentAdapter = {
   // `claude-agent-acp` runs on the Agent SDK: a login is usable without the CLI.
   hasCredentialsWithoutCli: () => subscriptionVerifiedCached() || apiCredentialsConfigured(),
   authStatus,
+  login: claudeLogin,
+  credentialFiles,
   authMethod: firstAuthMethod,
   listModels: async () => staticModels("claude-code"),
 };

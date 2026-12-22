@@ -113,7 +113,7 @@ function jumpToLine(filePath: string, line: number): void {
 		<div class="generation-error-actions">
 			<p role="status">Walkthrough stopped before finishing.</p>
 			{#if view.authRecovery}
-				<button type="button" class="recovery-action" onclick={() => openSettings('ai')}>Open agent settings</button>
+				<button type="button" class="recovery-action" onclick={() => openSettings('ai')}>Sign in to the agent</button>
 			{/if}
 		</div>
 		<details class="error-details">

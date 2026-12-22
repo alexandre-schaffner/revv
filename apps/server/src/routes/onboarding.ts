@@ -125,18 +125,26 @@ export const onboardingRoutes = new Elysia({ prefix: "/api/onboarding" })
     ),
   )
   /**
-   * Kick off (or join) the interactive login job for the selected agent — its
-   * official login command runs in a PTY whose output streams back over SSE.
-   * Idempotent per agent. Body: `{ agent: AcpAgentId }`.
+   * Kick off (or join) the sign-in for an agent, run by its own CLI; what the
+   * user has to do streams back over SSE. Idempotent per agent and method.
+   * Body: `{ agent: AcpAgentId, method?: "browser" | "device-code" }`.
    */
   .post(
     "/login",
-    (ctx) => runRoute(Effect.flatMap(AgentLoginService, (s) => s.startLogin(ctx.body.agent))),
-    { body: agentBody },
+    (ctx) =>
+      runRoute(
+        Effect.flatMap(AgentLoginService, (s) => s.startLogin(ctx.body.agent, ctx.body.method)),
+      ),
+    {
+      body: t.Object({
+        agent: literalUnion(ACP_AGENT_IDS),
+        method: t.Optional(literalUnion(["browser", "device-code"] as const)),
+      }),
+    },
   )
   /**
-   * Forward a chunk of user keystrokes to the login job's PTY (e.g. a pasted
-   * auth code). Body: `{ jobId, data }`.
+   * Hand the user's input to the running sign-in: a pasted code, or
+   * keystrokes for a terminal sign-in. Body: `{ jobId, data }`.
    */
   .post(
     "/login/input",
@@ -147,9 +155,8 @@ export const onboardingRoutes = new Elysia({ prefix: "/api/onboarding" })
     { body: t.Object({ jobId: jobIdField, data: t.String() }) },
   )
   /**
-   * Tear down a login job's PTY when the user abandons sign-in (skip / unmount /
-   * navigate-away), so the spawned interactive CLI never orphans on the server.
-   * Idempotent. Body: `{ jobId }`.
+   * Stop a sign-in the user abandons (skip / unmount / navigate-away), so the
+   * vendor CLI it started never orphans on the server. Idempotent. Body: `{ jobId }`.
    */
   .post(
     "/login/cancel",
