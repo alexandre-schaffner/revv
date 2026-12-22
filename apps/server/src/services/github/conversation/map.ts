@@ -702,8 +702,7 @@ interface RawTeamRef {
 }
 
 export type RawViewerTeam =
-  | (RawTeamRef & { readonly ancestors?: RawConnection<RawTeamRef> | null })
-  | null;
+  (RawTeamRef & { readonly ancestors?: RawConnection<RawTeamRef> | null }) | null;
 
 /** The viewer's teams and every team above them, once each. */
 export function mapViewerTeams(nodes: ReadonlyArray<RawViewerTeam>): ViewerTeam[] {

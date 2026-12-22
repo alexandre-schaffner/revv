@@ -10,13 +10,7 @@
  * still parse; no agent offers it.
  */
 export type ThinkingEffort =
-  | "ultra"
-  | "ultrathink"
-  | "max"
-  | "extra-high"
-  | "high"
-  | "medium"
-  | "low";
+  "ultra" | "ultrathink" | "max" | "extra-high" | "high" | "medium" | "low";
 
 /** Brand-icon key — the web maps this to an icon component (generic fallback). */
 export type AcpAgentIconKey = "anthropic" | "openai" | "opencode" | "cursor" | "generic";

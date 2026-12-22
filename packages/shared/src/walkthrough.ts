@@ -638,12 +638,7 @@ export interface WalkthroughState {
  * `phase:advanced` carries).
  */
 export type WalkthroughLifecyclePhase =
-  | "connecting"
-  | "exploring"
-  | "analyzing"
-  | "writing"
-  | "rating"
-  | "finishing";
+  "connecting" | "exploring" | "analyzing" | "writing" | "rating" | "finishing";
 
 /**
  * Who asked the server to run a walkthrough — surfaced on `lifecycle:started`
@@ -654,11 +649,7 @@ export type WalkthroughLifecyclePhase =
  * clients.
  */
 export type WalkthroughStartTrigger =
-  | "user"
-  | "external_agent"
-  | "resume"
-  | "review_requested"
-  | "stack_review";
+  "user" | "external_agent" | "resume" | "review_requested" | "stack_review";
 
 /**
  * What only matters while a run is live: the agent's reasoning, its own tool

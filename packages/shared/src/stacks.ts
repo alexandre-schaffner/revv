@@ -102,12 +102,7 @@ export interface GitHubStackLayerFields extends PrStackEntry {
  *   unmodeled — any other state.
  */
 export type LayerMergeState =
-  | "mergeable"
-  | "behind"
-  | "conflicts"
-  | "blocked"
-  | "unknown"
-  | "unmodeled";
+  "mergeable" | "behind" | "conflicts" | "blocked" | "unknown" | "unmodeled";
 
 export function classifyLayerMergeState(
   layer: Pick<GitHubStackLayerFields, "mergeStateStatus" | "behindBy">,
@@ -297,13 +292,7 @@ export function isLiveStackMergeRun(status: StackMergeRunStatus): boolean {
 }
 
 export type StackMergeLayerState =
-  | "pending"
-  | "retargeting"
-  | "merging"
-  | "merged"
-  | "auto_merge"
-  | "rebasing"
-  | "failed";
+  "pending" | "retargeting" | "merging" | "merged" | "auto_merge" | "rebasing" | "failed";
 
 export interface StackMergeRunLayer {
   readonly position: number;

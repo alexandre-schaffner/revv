@@ -84,9 +84,7 @@ export interface HunkScanCompleteEnvelope {
 }
 
 export type HunkScanEventMessage =
-  | HunkScanStartedEnvelope
-  | HunkScanHunkEnvelope
-  | HunkScanCompleteEnvelope;
+  HunkScanStartedEnvelope | HunkScanHunkEnvelope | HunkScanCompleteEnvelope;
 
 /**
  * Full state: every open PR the account on `host` syncs. The stream carries
