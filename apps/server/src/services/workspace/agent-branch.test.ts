@@ -4,6 +4,7 @@ import { chmodSync, cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  commitLeftovers,
   commitsStrandedBy,
   countProposed,
   dropProposedCommits,
@@ -316,6 +317,69 @@ describe("commitsStrandedBy", () => {
     git(worktree, ["reset", "-q", "--hard", newHead]);
     commitFile(worktree, "agent.ts", "agent\n", "agent: add");
     expect(await commitsStrandedBy(branch, newHead, [prHead, newHead])).toBeNull();
+  });
+});
+
+describe("commitLeftovers", () => {
+  // `git()` trims, so an unstaged " M" reads "M": check the index separately.
+  const status = () => git(worktree, ["status", "--porcelain=v1"]);
+  const staged = () => git(worktree, ["diff", "--cached", "--name-only"]);
+
+  it("commits the agent's edits and the files it created, not older untracked files", async () => {
+    writeFileSync(join(worktree, "artifact.log"), "runtime\n");
+    const before = new Set(["artifact.log"]);
+    writeFileSync(join(worktree, "a.ts"), "a2\n");
+    git(worktree, ["rm", "-q", "b.ts"]);
+    writeFileSync(join(worktree, "new.test.ts"), "test\n");
+
+    const saved = await commitLeftovers(branch, before);
+    expect(saved.kind).toBe("committed");
+    expect(saved.kind === "committed" && [...saved.files].sort()).toEqual([
+      "a.ts",
+      "b.ts",
+      "new.test.ts",
+    ]);
+    expect(await countProposed(branch, prHead)).toBe(1);
+    expect(subjects(worktree, `${prHead}..revv/pr-1`)[0]).toMatch(/uncommitted changes/);
+    expect(status()).toBe("?? artifact.log");
+  });
+
+  it("commits only tracked changes when it doesn't know what was there before", async () => {
+    writeFileSync(join(worktree, "a.ts"), "a2\n");
+    writeFileSync(join(worktree, "stray.txt"), "x\n");
+    const saved = await commitLeftovers(branch);
+    expect(saved.kind === "committed" && saved.files).toEqual(["a.ts"]);
+    expect(status()).toBe("?? stray.txt");
+  });
+
+  it("does nothing on a clean worktree", async () => {
+    expect(await commitLeftovers(branch, new Set())).toEqual({ kind: "clean" });
+    expect(await countProposed(branch, prHead)).toBe(0);
+  });
+
+  it("leaves a HEAD a killed push detached alone", async () => {
+    git(worktree, ["checkout", "-q", "--detach", oldHead]);
+    writeFileSync(join(worktree, "a.ts"), "a2\n");
+    expect((await commitLeftovers(branch)).kind).toBe("skipped");
+    expect(status()).toBe("M a.ts");
+    expect(staged()).toBe("");
+  });
+
+  it("leaves the edits unstaged when the signer refuses", async () => {
+    const signer = join(base, "gpg-refuse");
+    writeFileSync(signer, '#!/bin/sh\necho "gpg: signing failed: No pinentry" >&2\nexit 2\n');
+    chmodSync(signer, 0o755);
+    git(worktree, ["config", "commit.gpgsign", "true"]);
+    git(worktree, ["config", "gpg.format", "openpgp"]);
+    git(worktree, ["config", "gpg.program", signer]);
+    writeFileSync(join(worktree, "a.ts"), "a2\n");
+
+    const saved = await commitLeftovers(branch);
+    expect(saved.kind).toBe("skipped");
+    expect(saved.kind === "skipped" && saved.reason).toMatch(/sign/i);
+    expect(status()).toBe("M a.ts");
+    expect(staged()).toBe("");
+    expect(await countProposed(branch, prHead)).toBe(0);
   });
 });
 

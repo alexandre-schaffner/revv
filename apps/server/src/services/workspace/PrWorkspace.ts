@@ -31,10 +31,18 @@ import {
   type WorkspaceHolder,
   WorktreeBlockedByUnpushedCommits,
 } from "../../domain/errors";
+import { debug, logError } from "../../logger";
 import { AiService } from "../Ai";
 import { type ChatSessionRow, ChatSessionService } from "../chat/ChatSession";
 import { BranchPushLock } from "../git/branch-push-lock";
-import { assertNotFlagLike, fetch, gitTry, isValidSha, resolveRef } from "../git/ops";
+import {
+  assertNotFlagLike,
+  fetch,
+  gitTry,
+  isValidSha,
+  resolveRef,
+  untrackedPaths,
+} from "../git/ops";
 import { authedRemoteUrl } from "../git/remote";
 import {
   type PrContextBasic,
@@ -47,6 +55,7 @@ import type { SettingsService } from "../Settings";
 import {
   type CommitFile,
   commitFiles,
+  commitLeftovers,
   commitsStrandedBy,
   countProposed,
   dropProposedCommits,
@@ -227,6 +236,31 @@ export const PrWorkspaceLive = Layer.effect(
       );
 
     /**
+     * Commit what the agent left uncommitted as a proposed commit
+     * (`commitLeftovers`). Never fails the caller: a worktree that can't be
+     * committed is left as it was, and the push still names its files.
+     */
+    const saveLeftovers = (branch: AgentBranch, untrackedBefore?: ReadonlySet<string>) =>
+      Effect.promise(async () => {
+        try {
+          const saved = await commitLeftovers(branch, untrackedBefore);
+          if (saved.kind === "committed") {
+            debug(
+              "pr-workspace",
+              `committed ${saved.files.length} file(s) the agent left uncommitted in ${branch.branchName} as ${saved.sha.slice(0, 8)}`,
+            );
+          } else if (saved.kind === "skipped" && saved.reason !== "no worktree") {
+            logError("pr-workspace", `left ${branch.worktreePath} uncommitted: ${saved.reason}`);
+          }
+          return saved;
+        } catch (err) {
+          const reason = err instanceof Error ? err.message : String(err);
+          logError("pr-workspace", `left ${branch.worktreePath} uncommitted: ${reason}`);
+          return { kind: "skipped", reason } as const;
+        }
+      });
+
+    /**
      * Bring the agent worktree to `headSha`, refusing when that would throw
      * away the agent's unpushed commits (the PR moved underneath them). The
      * way out is `rebaseOnto` or `discard`, then `advance`.
@@ -274,8 +308,18 @@ export const PrWorkspaceLive = Layer.effect(
       open: (ctx, holder) =>
         Effect.gen(function* () {
           const held = yield* worktrees.claim(ctx.pr.id, holder);
+          // Edits an earlier run left uncommitted: a head move below would reset them away.
+          const existing = agentBranchOf(ctx);
+          if (existing) yield* saveLeftovers(existing);
           const headSha = yield* mirror.headOf(ctx);
           const branch = yield* acquireAgentWorktree(held, ctx, headSha);
+          const untrackedBefore = new Set(
+            yield* gitTry(() => untrackedPaths(branch.worktreePath)).pipe(
+              Effect.orElseSucceed((): string[] => []),
+            ),
+          );
+          // Before the claim is released (finalizers run last-added first), on every exit.
+          yield* Effect.addFinalizer(() => saveLeftovers(branch, untrackedBefore));
           return { claim: held, branch, headSha };
         }),
 

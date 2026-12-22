@@ -49,6 +49,7 @@ import { authedRemoteUrl } from "../git/remote";
 import type { PrContextBasic, PrContextError } from "../PrContext";
 import type { PrMirror } from "../PrMirror";
 import {
+  commitLeftovers,
   countProposed,
   healAbandonedMerge,
   moveAgentBranch,
@@ -150,8 +151,22 @@ export function makeAgentPush(deps: PushDeps) {
         clean = yield* checkClean;
       }
       if (!clean.clean) {
+        // Turns commit what they leave behind; this is a worktree from before
+        // that, or one a crash cut off. Commit it, but don't push what the
+        // user hasn't seen: it shows with the proposed commits first.
+        const saved = yield* Effect.promise(() =>
+          commitLeftovers(branch).catch((err: unknown) => ({
+            kind: "skipped" as const,
+            reason: err instanceof Error ? err.message : String(err),
+          })),
+        );
         return yield* Effect.fail(
-          new DirtyWorktreeError({ message: `worktree has uncommitted changes:\n${clean.output}` }),
+          new DirtyWorktreeError({
+            message:
+              saved.kind === "committed"
+                ? `The agent left ${saved.files.length === 1 ? "1 file" : `${saved.files.length} files`} uncommitted. Revv committed them as ${saved.sha.slice(0, 7)}, which now shows with the proposed commits. Review it, then push again.`
+                : `The agent's worktree has uncommitted changes Revv couldn't commit (${saved.kind === "skipped" ? saved.reason : "nothing staged"}):\n${clean.output}`,
+          }),
         );
       }
 
