@@ -34,7 +34,7 @@
       "version": "0.37.0",
       "dependencies": {
         "@agentclientprotocol/sdk": "^1.5.1",
-        "@coldtea/pr-lens-schema": "^0.6.0",
+        "@coldtea/pr-lens-schema": "^0.10.0",
         "@effect/opentelemetry": "4.0.7",
         "@elysiajs/cors": "^1.4.3",
         "@google-cloud/storage": "^8.4.0",
@@ -70,7 +70,7 @@
       "version": "0.37.0",
       "dependencies": {
         "@coldtea/pr-lens-renderer": "^0.6.3",
-        "@coldtea/pr-lens-schema": "^0.6.0",
+        "@coldtea/pr-lens-schema": "^0.10.0",
         "@elysiajs/eden": "^1.4.9",
         "@internationalized/date": "^3.12.4",
         "@pierre/diffs": "^1.6.2",
@@ -177,7 +177,7 @@
 
     "@coldtea/pr-lens-renderer": ["@coldtea/pr-lens-renderer@0.6.3", "", { "dependencies": { "@coldtea/pr-lens-schema": "0.10.0" } }, "sha512-ZOI2pi5K4Ox5ivYbicr5abcjfMge+qD5VWj5IPEelHJdMEJTiiDjgv5h7i0JIA+j8i2HnnBuiCS9tMJ0AqZ50A=="],
 
-    "@coldtea/pr-lens-schema": ["@coldtea/pr-lens-schema@0.6.0", "", { "dependencies": { "zod": "^4.4.3" } }, "sha512-eSXSH74LvqJqwN10UsV0XKntWTtdDo79dcb9mW8MZkkc32Uut4ytActAp+qW59vwHu0QkusSaO8dcQ4uY+KIKg=="],
+    "@coldtea/pr-lens-schema": ["@coldtea/pr-lens-schema@0.10.0", "", { "dependencies": { "zod": "^4.6.6" } }, "sha512-ot6U3bzPyOeBhhvUd9D9vyR8LQE+7DPb/TtFQG9qpV7+Ij9CG5x4iHPsmG6V3VCCIDzk2D7pI66NtV7uRJE0UQ=="],
 
     "@drizzle-team/brocli": ["@drizzle-team/brocli@0.10.2", "", {}, "sha512-z33Il7l5dKjUgGULTqBsQBQwckHh5AbIuxhdsIxDDiZAzBOrZO6q9ogcWC65kU382AfynTfgNumVcNIjuIua6w=="],
 
@@ -1157,8 +1157,6 @@
 
     "zwitch": ["zwitch@2.0.4", "", {}, "sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A=="],
 
-    "@coldtea/pr-lens-renderer/@coldtea/pr-lens-schema": ["@coldtea/pr-lens-schema@0.10.0", "", { "dependencies": { "zod": "^4.6.6" } }, "sha512-ot6U3bzPyOeBhhvUd9D9vyR8LQE+7DPb/TtFQG9qpV7+Ij9CG5x4iHPsmG6V3VCCIDzk2D7pI66NtV7uRJE0UQ=="],
-
     "@effect/opentelemetry/@opentelemetry/sdk-logs": ["@opentelemetry/sdk-logs@3.0.0", "", { "dependencies": { "@opentelemetry/core": "3.0.0", "@opentelemetry/resources": "3.0.0", "@opentelemetry/semantic-conventions": "^1.29.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.10.0 <1.11.0" } }, "sha512-IysNZWrBk2PqYw4qU9PZcC7pjrZLa+KLk7vcLmPPNBUr97MgeamWhX0DUHsmxwJv3dnjYM6mLRmP8mw69ld+dA=="],
 
     "@effect/opentelemetry/@opentelemetry/sdk-metrics": ["@opentelemetry/sdk-metrics@3.0.0", "", { "dependencies": { "@opentelemetry/core": "3.0.0", "@opentelemetry/resources": "3.0.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.10.0 <1.11.0" } }, "sha512-YozyS2rIlizvUNLZwcWxH0x2FhX02/mcZwzM8hsl8yvQk+xeKmAc7vcSieWiO4oSwIB20B8eS/zwdopAd/J5zQ=="],
@@ -1300,6 +1298,8 @@
     "@esbuild-kit/core-utils/esbuild/@esbuild/win32-ia32": ["@esbuild/win32-ia32@0.18.20", "", { "os": "win32", "cpu": "ia32" }, "sha512-Wv7QBi3ID/rROT08SABTS7eV4hX26sVduqDOTe1MvGMjNd3EjOz4b7zeexIR62GTIEKrfJXKL9LFxTYgkyeu7g=="],
 
     "@esbuild-kit/core-utils/esbuild/@esbuild/win32-x64": ["@esbuild/win32-x64@0.18.20", "", { "os": "win32", "cpu": "x64" }, "sha512-kTdfRcSiDfQca/y9QIkng02avJ+NCaQvrMejlsB3RRv5sE9rRoeBPISaZpKxHELzRxZyLvNts1P27W3wV+8geQ=="],
+
+    "@opentelemetry/sdk-trace-base/@opentelemetry/sdk-trace/@opentelemetry/resources": ["@opentelemetry/resources@2.11.0", "", { "dependencies": { "@opentelemetry/core": "2.11.0", "@opentelemetry/semantic-conventions": "^1.29.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.3.0 <1.10.0" } }, "sha512-Ie7+8q8MDF4FAEQCKVMTx3ReUvxiIAgIiiW3c9JdmP8+HMcDy20puT+AHjexnExgnbvBxjQ9fjkFDWrikJ2jQA=="],
 
     "@rolldown/binding-wasm32-wasi/@emnapi/core/@emnapi/wasi-threads": ["@emnapi/wasi-threads@2.2.0", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-JP7OYH38Q7+pyTAe14raZHLQIK7BDKbdwji+Xi3pcd/6QkJYQH3SX4wu6EplGrGJWRepoNzedfm0G3B9Z4e9Rw=="],
 
