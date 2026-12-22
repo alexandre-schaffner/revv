@@ -46,10 +46,7 @@ import {
 const CHECK_FRESH_MS = 30_000;
 
 export type BaseConflictsError =
-  | BaseConflictsRejectedError
-  | AiNotConfiguredError
-  | PrContextError
-  | DbError;
+  BaseConflictsRejectedError | AiNotConfiguredError | PrContextError | DbError;
 
 export class BaseConflictsService extends Context.Service<
   BaseConflictsService,

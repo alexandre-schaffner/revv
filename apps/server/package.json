@@ -14,16 +14,16 @@
   },
   "dependencies": {
     "@agentclientprotocol/sdk": "^1.5.1",
-    "@coldtea/pr-lens-schema": "^0.6.0",
+    "@coldtea/pr-lens-schema": "^0.10.0",
     "@effect/opentelemetry": "4.0.7",
     "@elysiajs/cors": "^1.4.3",
     "@google-cloud/storage": "^8.4.0",
-    "@napi-rs/keyring": "^2.1.2",
+    "@napi-rs/keyring": "^2.1.3",
     "@opentelemetry/api": "^1.10.0",
     "@opentelemetry/core": "^3.0.0",
     "@opentelemetry/resources": "^2.11.0",
     "@opentelemetry/sdk-logs": "^3.1.2",
-    "@opentelemetry/sdk-metrics": "^3.0.0",
+    "@opentelemetry/sdk-metrics": "^3.1.2",
     "@opentelemetry/sdk-trace-base": "^2.11.0",
     "@opentelemetry/sdk-trace-node": "^2.11.0",
     "@opentelemetry/sdk-trace-web": "^2.11.0",
@@ -39,7 +39,7 @@
     "@opentelemetry/exporter-trace-otlp-http": "^0.300.0"
   },
   "devDependencies": {
-    "@anomaly/tear": "0.3.0",
+    "@anomaly/tear": "0.3.1",
     "bun-types": "^1.4.5",
     "drizzle-kit": "^0.31.11",
     "typescript": "^6.0.3"

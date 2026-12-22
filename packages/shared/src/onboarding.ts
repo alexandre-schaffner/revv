@@ -3,8 +3,7 @@
  * stream closes after `done`; on failure the message lives in `error`.
  */
 export type InstallEvent =
-  | { type: "log"; line: string }
-  | { type: "done"; success: boolean; error?: string };
+  { type: "log"; line: string } | { type: "done"; success: boolean; error?: string };
 
 /**
  * How a sign-in reaches the user. `browser` opens the vendor's page, which
