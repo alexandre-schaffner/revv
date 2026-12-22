@@ -136,12 +136,7 @@ export class AiNotConfiguredError extends Data.TaggedError("AiNotConfiguredError
  * site collapses all six to `null` and degrades to pre-Jev behaviour.
  */
 export type JevUnavailableReason =
-  | "unconfigured"
-  | "disabled"
-  | "timeout"
-  | "rate_limited"
-  | "transport"
-  | "malformed";
+  "unconfigured" | "disabled" | "timeout" | "rate_limited" | "transport" | "malformed";
 
 export class JevUnavailable extends Data.TaggedError("JevUnavailable")<{
   readonly reason: JevUnavailableReason;

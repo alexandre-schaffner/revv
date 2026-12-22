@@ -45,13 +45,7 @@ export type JevState = { [key: string]: JsonValue };
 
 /** Which hook a call belongs to, for log correlation. */
 export type JevCallLabel =
-  | "job-start"
-  | "issues"
-  | "artifact"
-  | "prose"
-  | "continuation"
-  | "hunk-scan"
-  | "connection-test";
+  "job-start" | "issues" | "artifact" | "prose" | "continuation" | "hunk-scan" | "connection-test";
 
 export interface JevRequest<Q extends Questions> {
   readonly label: JevCallLabel;

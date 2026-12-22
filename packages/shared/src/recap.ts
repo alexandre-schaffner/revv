@@ -213,12 +213,7 @@ export const EMPTY_RECAP_STATS: RecapSummaryStats = {
 };
 
 export type RecapStreamPhase =
-  | "analyzing"
-  | "writing_lede"
-  | "categorizing"
-  | "finalizing"
-  | "connecting"
-  | "other";
+  "analyzing" | "writing_lede" | "categorizing" | "finalizing" | "connecting" | "other";
 
 export type RecapStreamEvent =
   | { type: "thought"; data: { text: string } }
