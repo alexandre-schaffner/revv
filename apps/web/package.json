@@ -36,7 +36,7 @@
     "vite": "^8.3.8"
   },
   "dependencies": {
-    "@coldtea/pr-lens-renderer": "^0.3.5",
+    "@coldtea/pr-lens-renderer": "^0.6.3",
     "@coldtea/pr-lens-schema": "^0.6.0",
     "@elysiajs/eden": "^1.4.9",
     "@internationalized/date": "^3.12.4",

@@ -69,7 +69,7 @@
       "name": "@revv/web",
       "version": "0.37.0",
       "dependencies": {
-        "@coldtea/pr-lens-renderer": "^0.3.5",
+        "@coldtea/pr-lens-renderer": "^0.6.3",
         "@coldtea/pr-lens-schema": "^0.6.0",
         "@elysiajs/eden": "^1.4.9",
         "@internationalized/date": "^3.12.4",
@@ -175,7 +175,7 @@
 
     "@borewit/text-codec": ["@borewit/text-codec@0.2.2", "", {}, "sha512-DDaRehssg1aNrH4+2hnj1B7vnUGEjU6OIlyRdkMd0aUdIUvKXrJfXsy8LVtXAy7DRvYVluWbMspsRhz2lcW0mQ=="],
 
-    "@coldtea/pr-lens-renderer": ["@coldtea/pr-lens-renderer@0.3.5", "", { "dependencies": { "@coldtea/pr-lens-schema": "0.7.1" } }, "sha512-71TJHpeL5JKetJi8rnVlzWkstYYSCMvq77bGyK9IGilbDA/Uu+m46Z5GllSrbONmjM3YzTFSC7lg7eF90cfwqg=="],
+    "@coldtea/pr-lens-renderer": ["@coldtea/pr-lens-renderer@0.6.3", "", { "dependencies": { "@coldtea/pr-lens-schema": "0.10.0" } }, "sha512-ZOI2pi5K4Ox5ivYbicr5abcjfMge+qD5VWj5IPEelHJdMEJTiiDjgv5h7i0JIA+j8i2HnnBuiCS9tMJ0AqZ50A=="],
 
     "@coldtea/pr-lens-schema": ["@coldtea/pr-lens-schema@0.6.0", "", { "dependencies": { "zod": "^4.4.3" } }, "sha512-eSXSH74LvqJqwN10UsV0XKntWTtdDo79dcb9mW8MZkkc32Uut4ytActAp+qW59vwHu0QkusSaO8dcQ4uY+KIKg=="],
 
@@ -1157,7 +1157,7 @@
 
     "zwitch": ["zwitch@2.0.4", "", {}, "sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A=="],
 
-    "@coldtea/pr-lens-renderer/@coldtea/pr-lens-schema": ["@coldtea/pr-lens-schema@0.7.1", "", { "dependencies": { "zod": "^4.4.3" } }, "sha512-FMIB9rWAFNdEevG13PtMZKFmtUkIyhKO+2G3ET8jaQm22r/Oh/313y60f2Py0gwU/QWJejuJ1XTkghvxNzBiFQ=="],
+    "@coldtea/pr-lens-renderer/@coldtea/pr-lens-schema": ["@coldtea/pr-lens-schema@0.10.0", "", { "dependencies": { "zod": "^4.6.6" } }, "sha512-ot6U3bzPyOeBhhvUd9D9vyR8LQE+7DPb/TtFQG9qpV7+Ij9CG5x4iHPsmG6V3VCCIDzk2D7pI66NtV7uRJE0UQ=="],
 
     "@effect/opentelemetry/@opentelemetry/sdk-logs": ["@opentelemetry/sdk-logs@3.0.0", "", { "dependencies": { "@opentelemetry/core": "3.0.0", "@opentelemetry/resources": "3.0.0", "@opentelemetry/semantic-conventions": "^1.29.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.10.0 <1.11.0" } }, "sha512-IysNZWrBk2PqYw4qU9PZcC7pjrZLa+KLk7vcLmPPNBUr97MgeamWhX0DUHsmxwJv3dnjYM6mLRmP8mw69ld+dA=="],
 
