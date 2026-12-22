@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.37.1](https://github.com/alexandre-schaffner/revv/compare/v0.37.0...v0.37.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* Bump @coldtea/pr-lens-renderer from 0.3.5 to 0.6.3 ([#346](https://github.com/alexandre-schaffner/revv/issues/346)) ([531796e](https://github.com/alexandre-schaffner/revv/commit/531796e39fbe5fd3928e08f111ad91df200de0cd))
+* Bump @opentelemetry/sdk-metrics from 3.0.0 to 3.1.2 ([#345](https://github.com/alexandre-schaffner/revv/issues/345)) ([d12b581](https://github.com/alexandre-schaffner/revv/commit/d12b5811670113d3c63bfa95c0b70371f3addefc))
+* Bump the patches group across 1 directory with 8 updates ([#349](https://github.com/alexandre-schaffner/revv/issues/349)) ([17a6971](https://github.com/alexandre-schaffner/revv/commit/17a6971511e4edab2bd5cd4191e052f251b184e4))
+* Bump the patches group in /apps/desktop with 2 updates ([#342](https://github.com/alexandre-schaffner/revv/issues/342)) ([0936bd5](https://github.com/alexandre-schaffner/revv/commit/0936bd5984cf8bbb4207c46ccce642547f1f12e1))
+
 ## [0.37.0](https://github.com/alexandre-schaffner/revv/compare/v0.36.0...v0.37.0) (2026-12-14)
 
 
