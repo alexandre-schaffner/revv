@@ -52,8 +52,7 @@ export function pierreFile(
 }
 
 export type PierreDiffParams =
-  | { fileDiff: FileDiffMetadata }
-  | { oldFile: FileContents; newFile: FileContents };
+  { fileDiff: FileDiffMetadata } | { oldFile: FileContents; newFile: FileContents };
 
 export function pierreDiff(
   el: HTMLElement,

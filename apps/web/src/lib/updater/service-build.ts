@@ -1,7 +1,5 @@
 export type ServiceBuild =
-  | { kind: "match" }
-  | { kind: "unknown" }
-  | { kind: "mismatch"; serviceCommit: string | null };
+  { kind: "match" } | { kind: "unknown" } | { kind: "mismatch"; serviceCommit: string | null };
 
 const SHORT_SHA_LENGTH = 7;
 

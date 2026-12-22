@@ -2,8 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { ApiError, apiErrorCode, call } from "./errors";
 
 type Result<T> =
-  | { data: T; error: null }
-  | { data: null; error: { status: number; value: unknown } };
+  { data: T; error: null } | { data: null; error: { status: number; value: unknown } };
 
 const ok = <T>(data: T): Promise<Result<T>> => Promise.resolve({ data, error: null });
 const refused = <T>(status: number, value: unknown): Promise<Result<T>> =>

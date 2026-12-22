@@ -54,12 +54,10 @@ export function extractBearer(req: Request): string | null {
 }
 
 export type ContextResolution<Ctx, Meta> =
-  | { ok: true; ctx: Ctx; meta: Meta }
-  | { ok: false; status: number; message: string };
+  { ok: true; ctx: Ctx; meta: Meta } | { ok: false; status: number; message: string };
 
 export type ConnectionResolution<Meta> =
-  | { ok: true; meta: Meta }
-  | { ok: false; status: number; message: string };
+  { ok: true; meta: Meta } | { ok: false; status: number; message: string };
 
 export interface HttpToolCall<Ctx, Meta, Result extends McpToolResult> {
   readonly spec: ToolSpec<Ctx, Result>;

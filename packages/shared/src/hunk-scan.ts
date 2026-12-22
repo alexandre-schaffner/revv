@@ -139,9 +139,7 @@ export interface HunkScanSnapshot {
  * scan for the PR's current head, started if it hadn't been.
  */
 export type HunkScanEnsureResult =
-  | { status: "off" }
-  | { status: "pending" }
-  | { status: "ready"; scan: HunkScanSnapshot };
+  { status: "off" } | { status: "pending" } | { status: "ready"; scan: HunkScanSnapshot };
 
 /** Smells at or above their floor, strongest first. */
 export function flaggedHunkSmells(

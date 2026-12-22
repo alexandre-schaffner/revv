@@ -30,10 +30,7 @@ interface PromptFilesContext {
 }
 
 export type PromptDiffSource =
-  | "full_pr"
-  | "incremental_range"
-  | "full_pr_fallback"
-  | "stack_layer_delta";
+  "full_pr" | "incremental_range" | "full_pr_fallback" | "stack_layer_delta";
 
 export interface PromptFilesResult {
   readonly files: ReadonlyArray<PromptFile>;
