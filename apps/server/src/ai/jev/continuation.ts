@@ -16,8 +16,7 @@ import { buildContinuationState, type ContinuationInput } from "./state";
  * compile error.
  */
 export type ContinuationVerdict =
-  | { readonly kind: "proceed" }
-  | { readonly kind: "stop-doomed"; readonly reason: string };
+  { readonly kind: "proceed" } | { readonly kind: "stop-doomed"; readonly reason: string };
 
 const PROCEED: ContinuationVerdict = { kind: "proceed" };
 

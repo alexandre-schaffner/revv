@@ -54,8 +54,7 @@ export type WalkthroughRequestRefusal =
     };
 
 export type WalkthroughRequestError =
-  | Exclude<StartJobError, { _tag: "HeadShaMismatchError" }>
-  | DbError;
+  Exclude<StartJobError, { _tag: "HeadShaMismatchError" }> | DbError;
 
 export const requestWalkthroughAtHead = (params: {
   readonly prId: string;
