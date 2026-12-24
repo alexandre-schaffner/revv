@@ -42,7 +42,7 @@
     "@internationalized/date": "^3.12.4",
     "@pierre/diffs": "^1.6.2",
     "@pierre/theme": "^2.0.0",
-    "@pierre/trees": "^1.0.0-beta.6",
+    "@pierre/trees": "^1.4.0",
     "@revv/shared": "workspace:*",
     "@tauri-apps/api": "^2.12.5",
     "@tauri-apps/plugin-deep-link": "^2.5.0",
